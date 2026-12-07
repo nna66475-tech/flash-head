@@ -1154,7 +1154,10 @@ class Game {
     if (itemCardHokokusho) {
       itemCardHokokusho.addEventListener('click', (e) => {
         e.stopPropagation();
-        // Item detail preview can be shown here or expanded
+        if (itemModalOverlay) itemModalOverlay.classList.remove('active');
+        this.startDialogue([
+          { speaker: '報告書①', text: '『いきなりブレーカーが<ruby>落<rt>お</rt></ruby>ち、<ruby>研究所<rt>けんきゅうじょ</rt></ruby>は<ruby>大<rt>だい</rt></ruby>パニックです。<ruby>助<rt>たす</rt></ruby>けて、だれか、このままじゃ……』', en: '"Suddenly the breaker tripped and the lab is in total panic. Somebody help, at this rate..."', tachie: 'komari', box: 'info' }
+        ]);
       });
     }
 

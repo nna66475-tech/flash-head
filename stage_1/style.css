@@ -1098,8 +1098,8 @@ canvas {
   position: absolute;
   right: 17%; /* Aligned neatly with the right edge of the message box */
   bottom: 2.2%; /* Perfectly aligned with the bottom of dialogue box */
-  width: 17%;
-  height: 48%;
+  width: 13%;
+  height: 36%;
   pointer-events: none;
   z-index: 130; /* In FRONT of dialogue box (125) */
   display: flex;
@@ -2605,8 +2605,8 @@ canvas {
 
 @media (max-height: 760px), (max-width: 1280px) {
   .tachie-wrapper {
-    height: 45%;
-    width: 16%;
+    height: 34%;
+    width: 12.5%;
     bottom: 2%;
   }
 
@@ -2633,8 +2633,8 @@ canvas {
 
 @media (max-height: 560px), (max-width: 900px) {
   .tachie-wrapper {
-    height: 42%;
-    width: 15%;
+    height: 32%;
+    width: 12%;
   }
 
   .dialogue-box {
