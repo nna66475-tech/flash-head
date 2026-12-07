@@ -1,0 +1,2651 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus,
+button:active,
+button:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+body {
+  background-color: #07090e;
+  color: #e2e8f0;
+  font-family: 'Segoe UI', 'Impact', sans-serif, -apple-system;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* 16:9 Game Container (Responsive FHD) */
+#game-wrapper {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  aspect-ratio: 16 / 9;
+  background: #000000;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.9), 0 0 25px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background-color: #000;
+}
+
+/* Comic Flash Popup Effect */
+.comic-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  opacity: 0;
+  transform: scale(0.2) rotate(-8deg);
+  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s ease;
+}
+
+.comic-overlay.show {
+  opacity: 1;
+  transform: scale(1) rotate(-3deg);
+}
+
+.comic-overlay.fade-out {
+  opacity: 0;
+  transform: scale(1.15) translateY(-40px) rotate(-2deg);
+  transition: all 0.5s ease-out;
+}
+
+/* Ensure hidden modal overlays NEVER intercept clicks when inactive */
+.stage-clear-overlay:not(.active),
+.menu-modal-overlay:not(.active),
+.item-modal-overlay:not(.active),
+.help-modal-overlay:not(.active),
+.minigame-modal-overlay:not(.active) {
+  display: none !important;
+  pointer-events: none !important;
+}
+.stage-clear-overlay:not(.active) *,
+.menu-modal-overlay:not(.active) *,
+.item-modal-overlay:not(.active) *,
+.help-modal-overlay:not(.active) *,
+.minigame-modal-overlay:not(.active) * {
+  pointer-events: none !important;
+}
+
+/* Stage Clear Overlay Screen */
+.stage-clear-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(4, 7, 13, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+.stage-clear-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Modal Card containing game_clear.png (1225x836) */
+.clear-modal-card {
+  position: relative;
+  width: 58%;
+  max-width: 900px;
+  aspect-ratio: 1225 / 836;
+  filter: drop-shadow(0 25px 50px rgba(0, 0, 0, 0.9));
+  transform: scale(0.92);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.stage-clear-overlay.active .clear-modal-card {
+  transform: scale(1);
+}
+
+.clear-modal-bg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Clickable Hotspot over NEXT on game_clear.png (no faint box highlight) */
+.clear-hotspot-next {
+  position: absolute;
+  left: 39%;
+  top: 60%;
+  width: 22%;
+  height: 13%;
+  background: transparent !important;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.clear-hotspot-next:hover,
+.clear-hotspot-next:active,
+.clear-hotspot-next:focus {
+  background: transparent !important;
+  outline: none;
+  box-shadow: none;
+}
+
+/* Clickable Hotspot over RESET on game_clear.png (no faint box highlight) */
+.clear-hotspot-reset {
+  position: absolute;
+  left: 37%;
+  top: 76%;
+  width: 26%;
+  height: 13%;
+  background: transparent !important;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.clear-hotspot-reset:hover,
+.clear-hotspot-reset:active,
+.clear-hotspot-reset:focus {
+  background: transparent !important;
+  outline: none;
+  box-shadow: none;
+}
+
+/* Shared Stage Title Image (stage1_title.png ~ stage3_title.png) */
+.stage-title-img {
+  max-width: min(820px, 78vw);
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.78));
+  animation: titlePop 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Shared Mission HUD (Black 60% rectangle, centered just below header bar, instruction only) */
+.stage-goal-hud {
+  position: absolute;
+  top: 15.2%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  padding: 10px 24px;
+  background: rgba(0, 0, 0, 0.6);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+  text-align: center;
+  max-width: 78%;
+  white-space: nowrap;
+}
+
+.goal-hud-text {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: clamp(12px, 1.1vw, 18px);
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}
+
+/* HOME / Title Screen Overlay */
+.home-title-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 150;
+  background: radial-gradient(circle at 50% 35%, #1e3a5f 0%, #0b1120 75%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.home-title-overlay:not(.active) {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+.home-title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 54px 86px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 6px solid #e2c340;
+  border-radius: 20px;
+  box-shadow: 12px 12px 0 #050811, 0 28px 70px rgba(0, 0, 0, 0.85);
+}
+
+.home-logo-main {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: clamp(46px, 5.2vw, 84px);
+  letter-spacing: 8px;
+  color: #fef08a;
+  text-shadow: 6px 6px 0 #0b0f14, 0 0 28px rgba(226, 195, 64, 0.55);
+}
+
+.home-logo-sub {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 20px;
+  letter-spacing: 5px;
+  color: #93c5fd;
+  margin-bottom: 16px;
+}
+
+.home-btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 340px;
+}
+
+.home-menu-btn {
+  padding: 16px 28px;
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #f8fafc;
+  background: #334155;
+  border: 5px solid #111827;
+  border-radius: 12px;
+  box-shadow: 5px 5px 0 #0b0f14;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.home-menu-btn:hover {
+  transform: translateY(-3px);
+}
+
+.home-menu-btn.is-primary {
+  background: #e2c340;
+  color: #111827;
+}
+
+/* Stage Select Modal */
+.stage-select-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 170;
+  background: rgba(4, 7, 15, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.stage-select-overlay:not(.active) {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+.stage-select-card {
+  width: min(860px, 88vw);
+  padding: 36px 44px;
+  background: #162238;
+  border: 6px solid #e2c340;
+  border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9);
+  text-align: center;
+}
+
+.stage-select-title {
+  font-family: 'Impact', 'Hiragino Kaku Gothic ProN', sans-serif;
+  font-size: 30px;
+  font-weight: 900;
+  color: #e2c340;
+  letter-spacing: 3px;
+  margin-bottom: 24px;
+}
+
+.stage-select-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.stage-select-btn {
+  padding: 18px 10px;
+  font-family: 'Impact', 'Hiragino Kaku Gothic ProN', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  color: #111827;
+  background: #e2c340;
+  border: 4px solid #111827;
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 #0b0f14;
+  cursor: pointer;
+}
+
+.stage-select-btn.locked {
+  background: #1e293b;
+  color: #64748b;
+  border-color: #334155;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.stage-select-close {
+  padding: 12px 38px;
+  font-size: 18px;
+  font-weight: 900;
+  color: #f8fafc;
+  background: #334155;
+  border: 4px solid #111827;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* Mini-Game 6: 4-Color Sequence Memory Panel (mini_game6.png) */
+.simon-pad-grid {
+  position: absolute;
+  left: 25.5%;
+  top: 23.5%;
+  width: 49%;
+  height: 55%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 11% 9.5%;
+  z-index: 4;
+}
+
+.simon-pad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000000;
+  cursor: pointer;
+  user-select: none;
+}
+
+.simon-orb {
+  width: 78%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  opacity: 0.42;
+  transform: scale(0.94);
+  transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+}
+
+.simon-pad.lit .simon-orb {
+  opacity: 1;
+  transform: scale(1.08);
+  box-shadow: 0 0 26px rgba(255, 255, 255, 0.92);
+}
+
+.simon-pad.wrong .simon-orb {
+  opacity: 1;
+  transform: scale(0.88);
+  box-shadow: 0 0 24px #ef4444;
+}
+
+/* Mini-Game 7: 3-Row Breaker Liquid Fill Panel (mini_game7.png + push.png) */
+.breaker-rows-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+.breaker-tank-fill {
+  position: absolute;
+  left: 25.5%;
+  width: 34%;
+  height: 13.5%;
+  background: #ffffff;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.breaker-tank-liquid {
+  width: 0%;
+  height: 100%;
+  background: #e2c340;
+  transition: width 0.08s linear;
+}
+
+.breaker-push-btn {
+  position: absolute;
+  left: 66.5%;
+  width: 19%;
+  height: 15.5%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.08s ease;
+}
+
+.breaker-push-btn:active,
+.breaker-push-btn.pressed {
+  transform: scale(0.92);
+}
+
+.breaker-push-btn.done {
+  filter: brightness(0.75);
+  cursor: default;
+}
+
+.breaker-push-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+/* Stage 1 Top Header UI Bar */
+.stage-header-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.stage-header-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Clickable Hotspot over the MENU text on header_1.png */
+.header-hotspot-menu {
+  position: absolute;
+  top: 14%;
+  left: 3.5%;
+  width: 6.5%;
+  height: 65%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.header-hotspot-menu:hover {
+  background: transparent;
+}
+
+/* Clickable Hotspot over the HELP text on header_1.png */
+.header-hotspot-help {
+  position: absolute;
+  top: 14%;
+  left: 13.5%;
+  width: 7%;
+  height: 65%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.header-hotspot-help:hover {
+  background: transparent;
+}
+
+/* Clickable Hotspot over the ITEM text on header_1.png */
+.header-hotspot-item {
+  position: absolute;
+  top: 14%;
+  left: 23%;
+  width: 6%;
+  height: 65%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  pointer-events: auto;
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
+}
+
+.header-hotspot-item:hover {
+  background: transparent;
+}
+
+/* Shared Center FLASH CHARGE Bar (aligned above "FLASH CHARGE" on header_2.png) */
+.header-charge-track {
+  position: absolute;
+  top: 27%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 26.8%;
+  height: 31%;
+  background: #ffffff;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.2);
+}
+
+.header-charge-fill {
+  width: 0%;
+  height: 100%;
+  background: #e2c340;
+  border-radius: 999px 0 0 999px;
+  transition: width 0.04s linear;
+}
+
+.header-charge-track.charging {
+  box-shadow: 0 0 14px rgba(226, 195, 64, 0.85), inset 0 2px 4px rgba(15, 23, 42, 0.15);
+}
+
+/* Battery UI Masks */
+.battery-mask-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.battery-mask {
+  position: absolute;
+  background-color: #1C3651; /* Exact same navy blue as header_1.png background */
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.battery-mask.depleted {
+  opacity: 1;
+}
+
+/* Cell 1 (Leftmost cell): X: 1699~1730 (88.44% ~ 90.06%), Y: 53~103 (33.54% ~ 65.19%) */
+.battery-mask-cell1 {
+  left: 88.44%;
+  top: 33.54%;
+  width: 1.63%;
+  height: 31.65%;
+  border-top-left-radius: 9px;
+  border-bottom-left-radius: 9px;
+}
+
+/* Cell 2 (Middle cell): X: 1741~1769 (90.63% ~ 92.09%), Y: 53~103 (33.54% ~ 65.19%) */
+.battery-mask-cell2 {
+  left: 90.63%;
+  top: 33.54%;
+  width: 1.46%;
+  height: 31.65%;
+  border-radius: 2px;
+}
+
+/* Cell 3 (Rightmost cell): X: 1780~1807 (92.66% ~ 94.07%), Y: 53~103 (33.54% ~ 65.19%) */
+.battery-mask-cell3 {
+  left: 92.66%;
+  top: 33.54%;
+  width: 1.41%;
+  height: 31.65%;
+  border-radius: 2px;
+}
+
+/* Modal ITEM Overlay */
+.item-modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.item-modal-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Card containing ITEM.png */
+.item-modal-card {
+  position: relative;
+  width: 54%;
+  max-width: 820px;
+  aspect-ratio: 988 / 439;
+  filter: drop-shadow(0 25px 50px rgba(0, 0, 0, 0.9));
+  transform: scale(0.92);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.item-modal-overlay.active .item-modal-card {
+  transform: scale(1);
+}
+
+.item-modal-bg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+/* Arrow buttons (left / right) */
+.item-arrow-btn {
+  position: absolute;
+  top: 45%;
+  width: 6.5%;
+  height: 16%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: transform 0.15s ease;
+}
+
+.item-arrow-btn:hover {
+  transform: scale(1.15);
+}
+
+.item-arrow-left {
+  left: 6%;
+}
+
+.item-arrow-right {
+  right: 6%;
+}
+
+/* 戻る (Back) Button on ITEM.png */
+.item-hotspot-back {
+  position: absolute;
+  bottom: 6%;
+  left: 45.5%;
+  width: 9%;
+  height: 11%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.item-hotspot-back:hover {
+  background: rgba(226, 195, 64, 0.25);
+  outline: none;
+}
+
+/* Center Items Grid / Row (4 items visible at a time between the black arrows) */
+.item-grid-container {
+  position: absolute;
+  top: 32%;
+  left: 14.5%;
+  width: 71%;
+  height: 48%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  overflow: hidden;
+}
+
+/* Clickable hotspots over the left/right black arrows on the ITEM modal */
+.item-arrow-hotspot {
+  position: absolute;
+  top: 42%;
+  width: 8.5%;
+  height: 24%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  z-index: 6;
+  border-radius: 10px;
+  transition: background-color 0.14s ease, transform 0.12s ease;
+}
+
+.item-arrow-hotspot:hover:not(.disabled) {
+  background: rgba(226, 195, 64, 0.22);
+  transform: scale(1.06);
+}
+
+.item-arrow-hotspot.disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+.item-arrow-left {
+  left: 5.5%;
+}
+
+.item-arrow-right {
+  right: 5.5%;
+}
+
+/* Individual Item Card */
+.item-entry {
+  flex: 0 0 calc(25% - 11px);
+  max-width: 118px;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(226, 195, 64, 0.3);
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.item-entry.paged-hidden {
+  display: none !important;
+}
+
+.item-entry:hover {
+  transform: translateY(-3px) scale(1.04);
+  border-color: #e2c340;
+  background: rgba(15, 23, 42, 0.7);
+  box-shadow: 0 4px 12px rgba(226, 195, 64, 0.3);
+}
+
+.item-entry.locked {
+  display: none; /* hidden if not yet collected */
+}
+
+.item-icon-wrapper {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.item-icon-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
+}
+
+.item-entry-name {
+  font-size: 14px;
+  font-weight: bold;
+  color: #f8fafc;
+  letter-spacing: 1px;
+}
+
+/* Modal Menu Overlay */
+.menu-modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.menu-modal-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Card containing MENU.png */
+.menu-modal-card {
+  position: relative;
+  width: 58%; /* Balanced dialog size */
+  max-width: 900px;
+  aspect-ratio: 1226 / 922;
+  filter: drop-shadow(0 25px 50px rgba(0, 0, 0, 0.9));
+  transform: scale(0.92);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.menu-modal-overlay.active .menu-modal-card {
+  transform: scale(1);
+}
+
+.menu-modal-bg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+/* Controls overlaid onto the holes of MENU.png */
+.menu-slot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 140px;
+  height: 12px;
+  background: #0f172a;
+  border: 2px solid #cbd5e1;
+  border-radius: 6px;
+  outline: none;
+  cursor: pointer;
+}
+
+.menu-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  background: #e2c340;
+  border: 2px solid #0f172a;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
+  transition: transform 0.1s ease;
+}
+
+.menu-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.menu-val-text {
+  font-size: 13px;
+  font-weight: bold;
+  color: #f8fafc;
+  font-family: monospace;
+  min-width: 40px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+/* Slot Positions relative to 1226 x 922 */
+.menu-slot-bgm {
+  top: 31%;
+  left: 39%;
+}
+
+.menu-slot-se {
+  top: 31%;
+  left: 72.5%;
+}
+
+.menu-slot-brightness {
+  top: 60.5%;
+  left: 50%;
+}
+
+/* FULLSCREEN ON / OFF Buttons over text */
+.menu-btn-fs {
+  position: absolute;
+  top: 42.5%;
+  height: 8.5%;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.menu-btn-fs-on {
+  left: 55.5%;
+  width: 8.5%;
+}
+
+.menu-btn-fs-off {
+  left: 70%;
+  width: 10.5%;
+}
+
+.menu-btn-fs.active {
+  border-color: #e2c340;
+  background: rgba(226, 195, 64, 0.25);
+  box-shadow: 0 0 10px rgba(226, 195, 64, 0.5);
+}
+
+.menu-btn-fs:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* HOME Button (inactive for now) */
+.menu-hotspot-home {
+  position: absolute;
+  top: 69%;
+  left: 25.5%;
+  width: 15%;
+  height: 9%;
+  background: transparent;
+  border: none;
+  cursor: not-allowed;
+  border-radius: 6px;
+}
+
+.menu-hotspot-home:hover {
+  background: rgba(148, 163, 184, 0.15);
+}
+
+/* RESET Button */
+.menu-hotspot-reset {
+  position: absolute;
+  top: 69%;
+  left: 59.5%;
+  width: 16%;
+  height: 9%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.menu-hotspot-reset:hover {
+  background: rgba(239, 68, 68, 0.25);
+  outline: none;
+}
+
+/* 戻る (Back) Button */
+.menu-hotspot-back {
+  position: absolute;
+  bottom: 8.5%;
+  left: 45%;
+  width: 10%;
+  height: 7%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.menu-hotspot-back:hover {
+  background: rgba(226, 195, 64, 0.25);
+  outline: none;
+}
+
+/* Item Display (top-left of game canvas: no bounding box/frame, clean text & icon) */
+#itemPanel {
+  position: absolute;
+  top: 10px;
+  left: 310px; /* Positioned directly to the right of MENU HELP ITEM in header */
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.item-title {
+  display: none; /* Already written as ITEM in header_1.png */
+}
+
+.item-slot {
+  display: none; /* hidden until obtained */
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+.item-slot.obtained {
+  display: flex;
+  animation: itemPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes itemPop {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.item-slot img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  background: transparent;
+  border: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 10px rgba(226, 195, 64, 0.7));
+}
+
+.item-slot .item-label {
+  font-size: 13px;
+  color: #e2c340;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(226, 195, 64, 0.5);
+}
+
+/* Dialogue Container & Tachie (Overlay above game, transparent/visible background) */
+.dialogue-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  opacity: 1;
+  transition: opacity 0.5s ease;
+  user-select: none;
+}
+
+.dialogue-container.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Tachie character standing on the right, layered in front of dialogue box, bottoms aligned */
+.tachie-wrapper {
+  position: absolute;
+  right: 17%; /* Aligned neatly with the right edge of the message box */
+  bottom: 2.2%; /* Perfectly aligned with the bottom of dialogue box */
+  width: 13%;
+  height: 36%;
+  pointer-events: none;
+  z-index: 130; /* In FRONT of dialogue box (125) */
+  display: flex;
+  align-items: flex-end;
+}
+
+.tachie-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(-8px 10px 20px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 10px rgba(0, 0, 0, 0.5));
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Dialogue Box placed at bottom with message_box.png background */
+.dialogue-box {
+  position: relative;
+  width: 65%;
+  max-width: 1000px;
+  aspect-ratio: 1024 / 253;
+  margin-bottom: 2.2%;
+  margin-left: 0; /* Centered cleanly */
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  z-index: 125;
+  cursor: pointer;
+  filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.85));
+}
+
+.dialogue-bg-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Stage Title Card Overlay (at game start) */
+.stage-title-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 180;
+  background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.7s ease, visibility 0.7s ease;
+}
+
+.stage-title-overlay.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.stage-title-img {
+  max-width: 48%;
+  max-height: 42%;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 25px rgba(226, 195, 64, 0.45));
+  animation: titlePop 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes titlePop {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1.0); opacity: 1; }
+}
+
+/* Name placed in the top-left white cutout notch (0% - 38% width, 0% - 30% height) */
+.dialogue-speaker {
+  position: absolute;
+  top: 4%;
+  left: 3%;
+  width: 34%;
+  height: 25%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', 'Segoe UI', sans-serif;
+  font-size: clamp(12px, 1.35vw, 22px);
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #1e293b;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  z-index: 2;
+}
+
+/* Content area inside the blue message body */
+.dialogue-content-body {
+  position: absolute;
+  top: 35%;
+  left: 5%;
+  width: 65%; /* Leaves clear margin on the right so text never overlaps tachie */
+  height: 56%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.dialogue-text {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', 'Segoe UI', sans-serif;
+  font-size: clamp(11px, 1.3vw, 22px);
+  line-height: 1.48;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.dialogue-en-text {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Segoe UI', Arial, sans-serif;
+  font-size: clamp(8px, 0.85vw, 14px);
+  line-height: 1.4;
+  color: #cbd5e1;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.35);
+  font-style: normal;
+  user-select: text;
+  -webkit-user-select: text;
+  cursor: text;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.dialogue-text ruby {
+  ruby-position: over;
+}
+
+.dialogue-text rt {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: clamp(7px, 0.65vw, 11px);
+  color: #fef08a;
+  letter-spacing: 0.5px;
+  font-weight: normal;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.dialogue-hint {
+  position: absolute;
+  right: 29%;
+  bottom: 8px;
+  font-size: 12px;
+  color: #e2e8f0;
+  letter-spacing: 1px;
+  z-index: 2;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  animation: hintBlink 1.2s infinite ease-in-out;
+  transition: opacity 0.15s ease;
+}
+
+.dialogue-hint.typing {
+  opacity: 0;
+  animation: none;
+}
+
+.tw-char {
+  visibility: hidden;
+}
+
+.tw-char.shown {
+  visibility: visible;
+}
+
+@keyframes hintBlink {
+  0%, 100% { opacity: 0.35; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(2px); }
+}
+
+/* ==========================================================================
+   Among Us Style Mini-Game Terminal Modal
+   ========================================================================== */
+.minigame-modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(3, 7, 18, 0.35);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.minigame-modal-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.minigame-modal-card {
+  position: relative;
+  width: 580px;
+  height: 580px;
+  max-width: 90vw;
+  max-height: 90vh;
+  background: #0d1527;
+  border: 5px solid #111827;
+  border-radius: 14px;
+  box-shadow: 10px 10px 0px #111827, 0 15px 35px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: none;
+  transform: scale(0.92);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.minigame-modal-overlay.active .minigame-modal-card {
+  transform: scale(1);
+}
+
+/* Comic Halftone / Dot Texture on Card */
+.minigame-modal-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image: radial-gradient(#1e293b 1.5px, transparent 1.5px);
+  background-size: 14px 14px;
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Header */
+.minigame-header {
+  height: 52px;
+  background: #facc15;
+  border-bottom: 4px solid #111827;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  z-index: 12;
+}
+
+.minigame-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.minigame-status-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid #111827;
+  box-shadow: 2px 2px 0px #111827;
+  animation: pulseHero 1s infinite alternate;
+}
+
+@keyframes pulseHero {
+  0% { transform: scale(0.9); }
+  100% { transform: scale(1.15); }
+}
+
+.minigame-sys-title {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 18px;
+  font-style: italic;
+  letter-spacing: 2px;
+  color: #111827;
+  text-transform: uppercase;
+}
+
+.minigame-target-badge {
+  background: #ffffff;
+  border: 3px solid #111827;
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-family: 'Impact', 'Segoe UI', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #111827;
+  box-shadow: 2px 2px 0px #111827;
+}
+
+.minigame-btn-close {
+  background: #ef4444;
+  border: 3px solid #111827;
+  color: #ffffff;
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 3px 3px 0px #111827;
+  transition: all 0.1s ease;
+}
+
+.minigame-btn-close:hover {
+  background: #dc2626;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #111827;
+}
+
+.minigame-btn-close:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #111827;
+}
+
+/* Subheader */
+.minigame-subheader {
+  padding: 10px 18px;
+  background: #1e293b;
+  border-bottom: 3px solid #111827;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 12;
+}
+
+.minigame-task-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.minigame-task-title {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 19px;
+  letter-spacing: 1.5px;
+  color: #38bdf8;
+  -webkit-text-stroke: 1px #111827;
+  text-shadow: 2px 2px 0px #111827;
+}
+
+.minigame-task-desc {
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd5e1;
+  letter-spacing: 0.5px;
+}
+
+.minigame-task-progress-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.minigame-progress-label {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 12px;
+  color: #94a3b8;
+  letter-spacing: 1px;
+}
+
+.minigame-progress-bar-bg {
+  width: 100px;
+  height: 14px;
+  background: #020617;
+  border: 2px solid #111827;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.minigame-progress-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: #22c55e;
+  border-right: 2px solid #111827;
+  transition: width 0.25s ease;
+}
+
+.minigame-progress-val {
+  font-family: 'Impact', monospace;
+  font-size: 15px;
+  color: #22c55e;
+  font-weight: 900;
+  min-width: 32px;
+  text-shadow: 1px 1px 0px #111827;
+}
+
+/* Body */
+.minigame-body {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 11;
+}
+
+/* Task Complete Banner */
+.minigame-complete-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.6) rotate(-3deg);
+  background: #facc15;
+  border: 5px solid #111827;
+  border-radius: 12px;
+  padding: 20px 36px;
+  text-align: center;
+  box-shadow: 8px 8px 0px #111827, 0 15px 35px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 25;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.minigame-complete-banner.active {
+  transform: translate(-50%, -50%) scale(1) rotate(-3deg);
+  opacity: 1;
+}
+
+.minigame-complete-title {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 44px;
+  letter-spacing: 4px;
+  color: #ef4444;
+  -webkit-text-stroke: 2px #111827;
+  text-shadow: 4px 4px 0px #111827;
+}
+
+.minigame-complete-sub {
+  font-family: 'Impact', 'Segoe UI', sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  color: #111827;
+  letter-spacing: 1.5px;
+  margin-top: 4px;
+}
+
+/* -------------------------------------------------------------
+   1. PRESSURE CONTROL (圧力調整)
+   ------------------------------------------------------------- */
+.pressure-game-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+}
+
+.pressure-gauge-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.pressure-meter-circular {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  background: radial-gradient(circle, #1e293b 30%, #090e17 100%);
+  border: 5px solid #111827;
+  border-radius: 50%;
+  box-shadow: 4px 4px 0px #111827, inset 0 0 20px rgba(0, 0, 0, 0.9);
+}
+
+.pressure-meter-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.meter-track {
+  fill: none;
+  stroke: #111827;
+  stroke-width: 16;
+}
+
+.meter-safe-zone {
+  fill: none;
+  stroke: #22c55e;
+  stroke-width: 18;
+  opacity: 0.95;
+}
+
+.meter-needle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 75px;
+  background: #ef4444;
+  border: 1px solid #111827;
+  border-radius: 2px;
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -100%) rotate(0deg);
+  transition: transform 0.08s ease-out;
+}
+
+.meter-needle-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #facc15;
+  border: 3px solid #111827;
+  transform: translate(-50%, -50%);
+  box-shadow: 2px 2px 0px #111827;
+}
+
+.pressure-val-display {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  color: #38bdf8;
+  letter-spacing: 2px;
+  -webkit-text-stroke: 1px #111827;
+  text-shadow: 2px 2px 0px #111827;
+}
+
+.pressure-status-tag {
+  font-family: 'Impact', 'Segoe UI', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  padding: 4px 14px;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #111827;
+  border: 3px solid #111827;
+  box-shadow: 2px 2px 0px #111827;
+}
+
+.pressure-status-tag.safe {
+  background: #22c55e;
+  color: #ffffff;
+}
+
+.pressure-controls {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.pressure-valve-wheel {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e2e8f0 0%, #94a3b8 80%, #64748b 100%);
+  border: 6px solid #111827;
+  box-shadow: 4px 4px 0px #111827;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pressure-valve-wheel:active {
+  cursor: grabbing;
+}
+
+.valve-spoke {
+  position: absolute;
+  width: 100%;
+  height: 10px;
+  background: #111827;
+  border-radius: 4px;
+}
+
+.valve-spoke:nth-child(2) {
+  transform: rotate(60deg);
+}
+
+.valve-spoke:nth-child(3) {
+  transform: rotate(120deg);
+}
+
+.valve-center-cap {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 3px solid #111827;
+  box-shadow: 1px 1px 0px #111827;
+  z-index: 2;
+}
+
+.pressure-btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pressure-btn {
+  background: #ffffff;
+  border: 3px solid #111827;
+  border-radius: 6px;
+  color: #111827;
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  padding: 6px 14px;
+  cursor: pointer;
+  box-shadow: 3px 3px 0px #111827;
+  transition: all 0.1s ease;
+}
+
+.pressure-btn:hover {
+  background: #facc15;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #111827;
+}
+
+.pressure-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #111827;
+}
+
+/* -------------------------------------------------------------
+   2. FILTER CLEANING (フィルター清掃)
+   ------------------------------------------------------------- */
+.filter-game-wrapper {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.filter-chamber {
+  position: relative;
+  width: 440px;
+  height: 320px;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.28) 0%, rgba(15, 23, 42, 0.95) 100%);
+  border: 4px solid #111827;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 5px 5px 0px #111827, inset 0 0 20px rgba(0, 0, 0, 0.8);
+  cursor: crosshair;
+}
+
+/* Mesh Grid Pattern */
+.filter-mesh-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-size: 20px 20px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  pointer-events: none;
+}
+
+.filter-debris {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  background: #0f172a;
+  border: 3px solid #111827;
+  border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+  box-shadow: 3px 3px 0px #111827;
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
+  animation: debrisFloat 2.5s infinite ease-in-out;
+}
+
+.filter-debris:hover {
+  border-color: #ef4444;
+  background: #ef4444;
+  transform: scale(1.15) rotate(10deg);
+}
+
+@keyframes debrisFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(6deg); }
+}
+
+.filter-hint-bar {
+  font-family: 'Impact', 'Segoe UI', sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #111827;
+  background: #facc15;
+  border: 3px solid #111827;
+  padding: 6px 16px;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0px #111827;
+}
+
+/* -------------------------------------------------------------
+   3. CIRCUIT REPAIR (配線修復)
+   ------------------------------------------------------------- */
+.circuit-game-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 40px;
+}
+
+.circuit-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.circuit-terminals-col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  z-index: 10;
+}
+
+.wire-terminal {
+  position: relative;
+  width: 76px;
+  height: 46px;
+  background: #ffffff;
+  border: 4px solid #111827;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 4px 4px 0px #111827;
+  transition: all 0.1s ease;
+}
+
+.wire-terminal:hover {
+  transform: scale(1.08) translate(-1px, -1px);
+  box-shadow: 5px 5px 0px #111827;
+}
+
+.wire-terminal:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px #111827;
+}
+
+.wire-terminal-pin {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #111827;
+}
+
+.wire-terminal[data-color="red"] .wire-terminal-pin { background: #ef4444; }
+.wire-terminal[data-color="blue"] .wire-terminal-pin { background: #3b82f6; }
+.wire-terminal[data-color="yellow"] .wire-terminal-pin { background: #eab308; }
+.wire-terminal[data-color="green"] .wire-terminal-pin { background: #22c55e; }
+
+.wire-terminal.connected {
+  border-color: #111827;
+  background: #bbf7d0;
+}
+
+/* -------------------------------------------------------------
+   4. SEQUENCE INPUT (順番記憶)
+   ------------------------------------------------------------- */
+.sequence-game-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  height: 100%;
+}
+
+.sequence-buttons-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 110px);
+  gap: 18px;
+}
+
+.seq-btn {
+  width: 110px;
+  height: 110px;
+  background: #ffffff;
+  border: 4px solid #111827;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 5px 5px 0px #111827;
+  transition: all 0.1s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.seq-btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #111827;
+  transform: translate(-50%, -50%);
+  opacity: 0.85;
+  transition: all 0.1s ease;
+}
+
+.seq-btn[data-idx="0"]::before { background: #ef4444; }
+.seq-btn[data-idx="1"]::before { background: #3b82f6; }
+.seq-btn[data-idx="2"]::before { background: #facc15; }
+.seq-btn[data-idx="3"]::before { background: #22c55e; }
+
+.seq-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0px #111827;
+}
+
+.seq-btn.lit {
+  transform: translate(3px, 3px);
+  box-shadow: 2px 2px 0px #111827;
+}
+
+.seq-btn[data-idx="0"].lit { background: #ef4444; }
+.seq-btn[data-idx="1"].lit { background: #3b82f6; }
+.seq-btn[data-idx="2"].lit { background: #facc15; }
+.seq-btn[data-idx="3"].lit { background: #22c55e; }
+
+.sequence-status-text {
+  font-family: 'Impact', 'Segoe UI', sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #111827;
+  background: #facc15;
+  border: 3px solid #111827;
+  padding: 6px 20px;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0px #111827;
+}
+
+/* -------------------------------------------------------------
+   5. SIGNAL ALIGN (信号機並び替え - mini_game1.png)
+   ------------------------------------------------------------- */
+.minigame-modal-card.is-custom-panel {
+  width: 56%;
+  height: auto;
+  aspect-ratio: 2407 / 1855;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.minigame-modal-card.is-custom-panel::before,
+.minigame-modal-card.is-custom-panel .minigame-header,
+.minigame-modal-card.is-custom-panel .minigame-subheader,
+.minigame-modal-card.is-custom-panel .minigame-complete-banner {
+  display: none;
+}
+
+.minigame-modal-card.is-custom-panel .minigame-body {
+  overflow: visible;
+}
+
+.signal-game-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.signal-bg-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.72));
+}
+
+.signal-close-btn {
+  position: absolute;
+  top: -16px;
+  right: -16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #d84550;
+  border: 3px solid #111827;
+  color: #ffffff;
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 3px 3px 0px #111827;
+  z-index: 20;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.signal-close-btn:hover {
+  background: #b91c1c;
+  transform: scale(1.08);
+}
+
+.signal-close-btn:active {
+  transform: translate(2px, 2px) scale(0.96);
+  box-shadow: 1px 1px 0px #111827;
+}
+
+.signal-orbs-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+
+.signal-orb {
+  position: absolute;
+  width: 11.8%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  margin: 0;
+  outline: none;
+  transform: translate(-50%, -50%);
+  box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.16);
+}
+
+.signal-orb.is-target {
+  pointer-events: none;
+}
+
+.signal-orb.is-playable {
+  cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 0.14s ease;
+}
+
+.signal-orb.is-playable:hover {
+  transform: translate(-50%, -50%) scale(1.07);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.65), inset 0 -4px 8px rgba(0, 0, 0, 0.16);
+}
+
+.signal-orb.is-playable.selected {
+  transform: translate(-50%, -50%) scale(1.12);
+  box-shadow: 0 0 0 5px #ffffff, 0 0 22px rgba(255, 255, 255, 0.9), inset 0 -4px 8px rgba(0, 0, 0, 0.16);
+  z-index: 8;
+  animation: signalOrbPulse 0.75s ease-in-out infinite alternate;
+}
+
+@keyframes signalOrbPulse {
+  from {
+    transform: translate(-50%, -50%) scale(1.09);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+.signal-clear-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 18px;
+  transition: opacity 0.2s ease;
+}
+
+.signal-clear-overlay.active {
+  opacity: 1;
+}
+
+.signal-clear-img {
+  width: 78%;
+  height: auto;
+  display: block;
+  transform: scale(0.45);
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.75));
+  transition: transform 0.38s cubic-bezier(0.18, 1.45, 0.32, 1);
+}
+
+.signal-clear-overlay.active .signal-clear-img {
+  transform: scale(1);
+}
+
+/* -------------------------------------------------------------
+   6. BUBBLE SHIFT (泡の上下移動 - mini_game2.png)
+   ------------------------------------------------------------- */
+.bubble-tank-area {
+  position: absolute;
+  left: 15.5%;
+  top: 16%;
+  width: 40%;
+  height: 68%;
+  background: #e2c340;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.bubble-orb {
+  position: absolute;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: #f4f3f9;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.bubble-arrow-btn {
+  position: absolute;
+  cursor: pointer;
+  z-index: 15;
+  background: transparent;
+  transition: background 0.1s ease, transform 0.08s ease;
+}
+
+/* Aligned with exact triangle bounds on mini_game2.png (2407 x 1855) */
+.bubble-arrow-up {
+  left: 71.13%;
+  top: 28.03%;
+  width: 13.79%;
+  height: 15.31%;
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+}
+
+.bubble-arrow-up:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.bubble-arrow-up.pressed {
+  background: rgba(226, 195, 64, 0.55);
+  transform: translateY(-3px) scale(0.95);
+}
+
+.bubble-arrow-down {
+  left: 71.29%;
+  top: 54.88%;
+  width: 13.63%;
+  height: 15.31%;
+  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+}
+
+.bubble-arrow-down:hover {
+  background: rgba(17, 24, 39, 0.16);
+}
+
+.bubble-arrow-down.pressed {
+  background: rgba(226, 195, 64, 0.55);
+  transform: translateY(3px) scale(0.95);
+}
+
+/* -------------------------------------------------------------
+   7. DISTILLATION WHEEL (蒸留ハンドル回転 - mini_game3.png + mawasu.png)
+   ------------------------------------------------------------- */
+.distill-percent {
+  position: absolute;
+  top: 13.8%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Orbitron', 'Eurostile', 'Arial Black', 'Impact', sans-serif;
+  font-size: clamp(18px, 2.3vw, 34px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #0b0f14;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.distill-bar-track {
+  position: absolute;
+  left: 14.5%;
+  top: 19.5%;
+  width: 71%;
+  height: 10.5%;
+  background: #f4f3f9;
+  border-radius: 999px;
+  overflow: hidden;
+  z-index: 11;
+  pointer-events: none;
+}
+
+.distill-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: #407cc0;
+}
+
+.distill-wheel {
+  position: absolute;
+  left: 38.5%;
+  top: 58%;
+  width: 28%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  transform: translate(-50%, -50%) rotate(0deg);
+  cursor: grab;
+  z-index: 14;
+  user-select: none;
+  touch-action: none;
+  transition: filter 0.12s ease;
+}
+
+.distill-ui-guide {
+  position: absolute;
+  left: 9%;
+  bottom: 8%;
+  width: 27.5%;
+  height: auto;
+  display: block;
+  z-index: 12;
+  pointer-events: none;
+  user-select: none;
+}
+
+.minigame-mouse-guide {
+  position: absolute;
+  width: 8.5%;
+  height: auto;
+  display: block;
+  z-index: 12;
+  pointer-events: none;
+  user-select: none;
+}
+
+.minigame-mouse-guide.is-bottom-left {
+  left: 6.5%;
+  bottom: 10.8%;
+  width: 8.2%;
+}
+
+.minigame-mouse-guide.is-top-right {
+  right: 7.5%;
+  top: 8.5%;
+}
+
+.distill-wheel:hover {
+  filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.55));
+}
+
+.distill-wheel.dragging {
+  cursor: grabbing;
+  filter: drop-shadow(0 0 14px rgba(226, 195, 64, 0.75));
+}
+
+/* -------------------------------------------------------------
+   8. POWER CHARGE (長押しチャージ - mini_game4.png + charge1/charge2)
+   ------------------------------------------------------------- */
+.charge-percent {
+  position: absolute;
+  left: 38.5%;
+  top: 19.5%;
+  transform: translate(-50%, -50%);
+  font-family: 'Orbitron', 'Eurostile', 'Arial Black', 'Impact', sans-serif;
+  font-size: clamp(20px, 2.5vw, 38px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: #0b0f14;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.charge-pie-gauge {
+  position: absolute;
+  left: 38.5%;
+  top: 56.5%;
+  width: 44%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: #f4f3f9;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  z-index: 11;
+  user-select: none;
+  touch-action: none;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.charge-pie-gauge.charging {
+  transform: translate(-50%, -50%) scale(1.015);
+  filter: drop-shadow(0 0 14px rgba(226, 195, 64, 0.55));
+}
+
+.charge-action-btn {
+  position: absolute;
+  left: 78.5%;
+  top: 56.5%;
+  width: 25%;
+  aspect-ratio: 747 / 509;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  z-index: 14;
+  user-select: none;
+  touch-action: none;
+  transition: transform 0.08s ease;
+}
+
+.charge-action-btn:hover {
+  transform: translate(-50%, -50%) scale(1.03);
+}
+
+.charge-action-btn.pressed {
+  transform: translate(-50%, calc(-50% + 3px)) scale(0.98);
+}
+
+.charge-btn-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.charge-btn-img.is-down {
+  opacity: 0;
+}
+
+.charge-action-btn.pressed .charge-btn-img.is-up {
+  opacity: 0;
+}
+
+.charge-action-btn.pressed .charge-btn-img.is-down {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Modal HELP Overlay (help1.png ~ help3.png, shared across all stages)
+   ========================================================================== */
+.help-modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 230;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.help-modal-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.help-modal-card {
+  position: relative;
+  width: 58%;
+  height: auto;
+  aspect-ratio: 1828 / 1375;
+  filter: drop-shadow(0 22px 44px rgba(0, 0, 0, 0.85));
+  transform: scale(0.93);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.help-modal-overlay.active .help-modal-card {
+  transform: scale(1);
+}
+
+.help-modal-bg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* Clickable hotspots aligned over the left / right black triangle arrows on help1~3.png */
+.help-arrow-btn {
+  position: absolute;
+  top: 45%;
+  width: 10%;
+  height: 16%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  border-radius: 10px;
+  z-index: 5;
+  transition: background-color 0.14s ease, transform 0.12s ease;
+}
+
+.help-arrow-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: scale(1.08);
+}
+
+.help-arrow-btn:active {
+  transform: scale(0.94);
+}
+
+.help-arrow-left {
+  left: 1.5%;
+}
+
+.help-arrow-right {
+  right: 1.5%;
+}
+
+.help-btn-close {
+  position: absolute;
+  top: -16px;
+  right: -16px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #d84550;
+  border: 3px solid #111827;
+  color: #ffffff;
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 3px 3px 0px #111827;
+  z-index: 10;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.help-btn-close:hover {
+  background: #b91c1c;
+  transform: scale(1.08);
+}
+
+.help-page-indicator {
+  position: absolute;
+  bottom: 1.1%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: clamp(13px, 1.3vw, 20px);
+  letter-spacing: 3px;
+  color: #1e293b;
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* Stage 8 Memory Photo Overlay (shown above dialogue box) */
+.memory-photo-overlay {
+  position: absolute;
+  inset: 0;
+  bottom: 24%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.62);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+  z-index: 42;
+}
+
+.memory-photo-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.memory-photo-frame {
+  max-width: 56%;
+  max-height: 76%;
+  padding: 14px 14px 28px 14px;
+  background: #f8fafc;
+  border-radius: 4px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 36px rgba(255, 255, 255, 0.16);
+  transform: scale(0.95);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.memory-photo-overlay.active .memory-photo-frame {
+  transform: scale(1);
+}
+
+.memory-photo-img {
+  display: block;
+  max-width: 100%;
+  max-height: 52vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+/* Stage 8 Glitch / Static Noise Overlay */
+.screen-noise-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 165;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.16) 0px,
+      rgba(255, 255, 255, 0.16) 2px,
+      rgba(0, 0, 0, 0.35) 2px,
+      rgba(0, 0, 0, 0.35) 5px
+    );
+  mix-blend-mode: hard-light;
+}
+
+.screen-noise-overlay.active {
+  opacity: 1;
+  animation: screenNoiseFlash 0.12s steps(2, end) infinite;
+}
+
+@keyframes screenNoiseFlash {
+  0% { transform: translate(0, 0); filter: contrast(1.8) hue-rotate(0deg); }
+  50% { transform: translate(-6px, 3px); filter: contrast(2.4) hue-rotate(90deg); }
+  100% { transform: translate(5px, -3px); filter: contrast(1.6) hue-rotate(-60deg); }
+}
+
+/* ===================== Responsive Support (Laptops / High-DPI / Small Viewports) ===================== */
+.stage-goal-hud {
+  padding: clamp(5px, 0.55vw, 10px) clamp(12px, 1.5vw, 28px);
+}
+
+.goal-hud-text {
+  font-size: clamp(11px, 1.1vw, 18px);
+}
+
+.dialogue-hint {
+  font-size: clamp(9px, 0.8vw, 14px);
+  bottom: 4%;
+  right: 24%;
+}
+
+.item-icon-wrapper {
+  width: clamp(36px, 4.2vw, 72px);
+  height: clamp(36px, 4.2vw, 72px);
+}
+
+.item-label {
+  font-size: clamp(10px, 0.9vw, 14px);
+}
+
+.menu-modal-card,
+.help-modal-card,
+.item-modal-card,
+.minigame-modal-card,
+.clear-modal-card {
+  max-width: 92%;
+  max-height: 90%;
+}
+
+@media (max-height: 760px), (max-width: 1280px) {
+  .tachie-wrapper {
+    height: 34%;
+    width: 12.5%;
+    bottom: 2%;
+  }
+
+  .dialogue-box {
+    width: 68%;
+    margin-bottom: 2%;
+  }
+
+  .dialogue-text {
+    font-size: clamp(11px, 1.2vw, 18px);
+    line-height: 1.4;
+  }
+
+  .dialogue-en-text {
+    font-size: clamp(8px, 0.78vw, 12px);
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+
+  .dialogue-speaker {
+    font-size: clamp(11px, 1.2vw, 18px);
+  }
+}
+
+@media (max-height: 560px), (max-width: 900px) {
+  .tachie-wrapper {
+    height: 32%;
+    width: 12%;
+  }
+
+  .dialogue-box {
+    width: 74%;
+  }
+
+  .dialogue-text {
+    font-size: clamp(10px, 1.15vw, 15px);
+  }
+
+  .dialogue-en-text {
+    display: none;
+  }
+}
