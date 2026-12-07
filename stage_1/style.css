@@ -1097,9 +1097,9 @@ canvas {
 .tachie-wrapper {
   position: absolute;
   right: 17%; /* Aligned neatly with the right edge of the message box */
-  bottom: 20px; /* Perfectly aligned with the bottom of dialogue box */
-  width: 270px;
-  height: 500px;
+  bottom: 2.2%; /* Perfectly aligned with the bottom of dialogue box */
+  width: 17%;
+  height: 48%;
   pointer-events: none;
   z-index: 130; /* In FRONT of dialogue box (125) */
   display: flex;
@@ -1121,7 +1121,7 @@ canvas {
   width: 65%;
   max-width: 1000px;
   aspect-ratio: 1024 / 253;
-  margin-bottom: 20px;
+  margin-bottom: 2.2%;
   margin-left: 0; /* Centered cleanly */
   background: transparent;
   border: none;
@@ -1192,7 +1192,7 @@ canvas {
   align-items: center;
   justify-content: center;
   font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', 'Segoe UI', sans-serif;
-  font-size: 22px;
+  font-size: clamp(12px, 1.35vw, 22px);
   font-weight: 900;
   letter-spacing: 2px;
   color: #1e293b;
@@ -1219,7 +1219,7 @@ canvas {
 
 .dialogue-text {
   font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', 'Segoe UI', sans-serif;
-  font-size: 22px;
+  font-size: clamp(11px, 1.3vw, 22px);
   line-height: 1.48;
   color: #ffffff;
   font-weight: 700;
@@ -1231,13 +1231,13 @@ canvas {
 
 .dialogue-en-text {
   font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Segoe UI', Arial, sans-serif;
-  font-size: 14px;
+  font-size: clamp(8px, 0.85vw, 14px);
   line-height: 1.4;
   color: #cbd5e1;
   font-weight: 600;
   letter-spacing: 0.5px;
-  margin-top: 5px;
-  padding-top: 5px;
+  margin-top: 4px;
+  padding-top: 4px;
   border-top: 1px dashed rgba(255, 255, 255, 0.35);
   font-style: normal;
   user-select: text;
@@ -1252,7 +1252,7 @@ canvas {
 
 .dialogue-text rt {
   font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
-  font-size: 11px;
+  font-size: clamp(7px, 0.65vw, 11px);
   color: #fef08a;
   letter-spacing: 0.5px;
   font-weight: normal;
@@ -2568,4 +2568,84 @@ canvas {
   0% { transform: translate(0, 0); filter: contrast(1.8) hue-rotate(0deg); }
   50% { transform: translate(-6px, 3px); filter: contrast(2.4) hue-rotate(90deg); }
   100% { transform: translate(5px, -3px); filter: contrast(1.6) hue-rotate(-60deg); }
+}
+
+/* ===================== Responsive Support (Laptops / High-DPI / Small Viewports) ===================== */
+.stage-goal-hud {
+  padding: clamp(5px, 0.55vw, 10px) clamp(12px, 1.5vw, 28px);
+}
+
+.goal-hud-text {
+  font-size: clamp(11px, 1.1vw, 18px);
+}
+
+.dialogue-hint {
+  font-size: clamp(9px, 0.8vw, 14px);
+  bottom: 4%;
+  right: 24%;
+}
+
+.item-icon-wrapper {
+  width: clamp(36px, 4.2vw, 72px);
+  height: clamp(36px, 4.2vw, 72px);
+}
+
+.item-label {
+  font-size: clamp(10px, 0.9vw, 14px);
+}
+
+.menu-modal-card,
+.help-modal-card,
+.item-modal-card,
+.minigame-modal-card,
+.clear-modal-card {
+  max-width: 92%;
+  max-height: 90%;
+}
+
+@media (max-height: 760px), (max-width: 1280px) {
+  .tachie-wrapper {
+    height: 45%;
+    width: 16%;
+    bottom: 2%;
+  }
+
+  .dialogue-box {
+    width: 68%;
+    margin-bottom: 2%;
+  }
+
+  .dialogue-text {
+    font-size: clamp(11px, 1.2vw, 18px);
+    line-height: 1.4;
+  }
+
+  .dialogue-en-text {
+    font-size: clamp(8px, 0.78vw, 12px);
+    margin-top: 3px;
+    padding-top: 3px;
+  }
+
+  .dialogue-speaker {
+    font-size: clamp(11px, 1.2vw, 18px);
+  }
+}
+
+@media (max-height: 560px), (max-width: 900px) {
+  .tachie-wrapper {
+    height: 42%;
+    width: 15%;
+  }
+
+  .dialogue-box {
+    width: 74%;
+  }
+
+  .dialogue-text {
+    font-size: clamp(10px, 1.15vw, 15px);
+  }
+
+  .dialogue-en-text {
+    display: none;
+  }
 }
