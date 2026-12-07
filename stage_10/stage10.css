@@ -1,0 +1,144 @@
+/* Stage 10: Ending Branches (Route A & Route B) */
+
+.ending-dialogue-box {
+  position: absolute;
+  bottom: 5.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1240px, 86vw);
+  padding: 28px 42px 34px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 4px solid #1e293b;
+  border-radius: 0;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+  z-index: 60;
+  cursor: pointer;
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  transition: opacity 0.5s ease;
+}
+
+.ending-dialogue-box.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ending-speaker {
+  font-size: 20px;
+  font-weight: 900;
+  color: #1e293b;
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+  min-height: 26px;
+}
+
+.ending-text-jp {
+  font-size: clamp(22px, 2vw, 32px);
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.55;
+  letter-spacing: 1px;
+}
+
+.ending-text-en {
+  font-size: clamp(13px, 1.15vw, 18px);
+  font-weight: 600;
+  color: #475569;
+  margin-top: 8px;
+}
+
+.ending-hint {
+  position: absolute;
+  right: 26px;
+  bottom: 12px;
+  font-size: 14px;
+  color: #64748b;
+  opacity: 0.85;
+}
+
+.end-card-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 120;
+  background: rgba(5, 8, 16, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.9s ease;
+}
+
+.end-card-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.end-card {
+  text-align: center;
+  padding: 52px 68px;
+  background: rgba(18, 28, 46, 0.95);
+  border: 6px solid #e2c340;
+  border-radius: 18px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.9);
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+}
+
+.end-badge {
+  display: inline-block;
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 24px;
+  letter-spacing: 5px;
+  color: #111827;
+  background: #e2c340;
+  padding: 4px 22px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+
+.end-title {
+  font-size: 52px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: 6px;
+  margin-bottom: 10px;
+}
+
+.end-sub {
+  font-size: 18px;
+  font-weight: 700;
+  color: #cbd5e1;
+  letter-spacing: 4px;
+  margin-bottom: 36px;
+}
+
+.end-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.end-btn {
+  padding: 14px 28px;
+  font-size: 18px;
+  font-weight: 900;
+  border-radius: 10px;
+  border: 4px solid #111827;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #0b0f14;
+  transition: transform 0.12s ease;
+}
+
+.end-btn:hover {
+  transform: translateY(-2px);
+}
+
+.end-btn.primary {
+  background: #e2c340;
+  color: #111827;
+}
+
+.end-btn.secondary {
+  background: #334155;
+  color: #f8fafc;
+}

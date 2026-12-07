@@ -1,0 +1,83 @@
+/* Stage 8: Hologram Memory Archive (Story-Focused Stage) */
+
+.stage-clear-overlay:not(.active),
+.menu-modal-overlay:not(.active),
+.item-modal-overlay:not(.active),
+.help-modal-overlay:not(.active) {
+  display: none !important;
+  pointer-events: none !important;
+}
+.stage-clear-overlay:not(.active) *,
+.menu-modal-overlay:not(.active) *,
+.item-modal-overlay:not(.active) *,
+.help-modal-overlay:not(.active) * {
+  pointer-events: none !important;
+}
+
+.stage8-title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 40px 76px;
+  background: #162944;
+  border: 6px solid #e0f2fe;
+  border-radius: 14px;
+  box-shadow: 12px 12px 0px #0b0f14, 0 24px 60px rgba(0, 0, 0, 0.9);
+  animation: titlePop 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.stage8-title-badge {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 32px;
+  letter-spacing: 6px;
+  color: #111827;
+  background: #7dd3fc;
+  border: 4px solid #111827;
+  border-radius: 8px;
+  padding: 4px 26px;
+  box-shadow: 4px 4px 0px #111827;
+}
+
+.stage8-title-main {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: 58px;
+  font-weight: 900;
+  letter-spacing: 8px;
+  color: #f0f9ff;
+  text-shadow: 5px 5px 0px #0b0f14;
+}
+
+.stage8-title-sub {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #7dd3fc;
+}
+
+/* Mission HUD: Black rectangle 60% opacity, top 15.2%, centered, instruction only */
+.stage-goal-hud {
+  position: absolute;
+  top: 15.2%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  padding: 10px 24px;
+  background: rgba(0, 0, 0, 0.6);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+  text-align: center;
+  max-width: 78%;
+  white-space: nowrap;
+}
+
+.goal-hud-text {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: clamp(12px, 1.1vw, 18px);
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}

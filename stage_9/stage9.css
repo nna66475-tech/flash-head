@@ -1,0 +1,170 @@
+/* Stage 9: Brainstem Core (Converging Neural Background & Ending Branch Choice) */
+
+.menu-modal-overlay:not(.active),
+.item-modal-overlay:not(.active),
+.help-modal-overlay:not(.active),
+.branch-modal-overlay:not(.active) {
+  display: none !important;
+  pointer-events: none !important;
+}
+.menu-modal-overlay:not(.active) *,
+.item-modal-overlay:not(.active) *,
+.help-modal-overlay:not(.active) *,
+.branch-modal-overlay:not(.active) * {
+  pointer-events: none !important;
+}
+
+.stage9-title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 40px 76px;
+  background: #12182b;
+  border: 6px solid #fef08a;
+  border-radius: 14px;
+  box-shadow: 12px 12px 0px #060911, 0 24px 60px rgba(0, 0, 0, 0.92);
+  animation: titlePop 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.stage9-title-badge {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 32px;
+  letter-spacing: 6px;
+  color: #111827;
+  background: #e2c340;
+  border: 4px solid #111827;
+  border-radius: 8px;
+  padding: 4px 26px;
+}
+
+.stage9-title-main {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: 58px;
+  font-weight: 900;
+  letter-spacing: 8px;
+  color: #fef9c3;
+  text-shadow: 5px 5px 0px #0b0f14;
+}
+
+.stage9-title-sub {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #7dd3fc;
+}
+
+/* Mission HUD: Black rectangle 60% opacity, top 15.2%, centered, instruction only */
+.stage-goal-hud {
+  position: absolute;
+  top: 15.2%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  padding: 10px 24px;
+  background: rgba(0, 0, 0, 0.6);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+  text-align: center;
+  max-width: 78%;
+  white-space: nowrap;
+}
+
+.goal-hud-text {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: clamp(12px, 1.1vw, 18px);
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}
+
+/* Ending Branch Choice Overlay */
+.branch-modal-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 200;
+  background: rgba(4, 7, 15, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.branch-card {
+  width: min(980px, 88vw);
+  padding: 40px 44px;
+  background: #162238;
+  border: 6px solid #e2c340;
+  border-radius: 18px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9);
+  text-align: center;
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+}
+
+.branch-title {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 36px;
+  letter-spacing: 4px;
+  color: #e2c340;
+  margin-bottom: 10px;
+}
+
+.branch-subtitle {
+  font-size: 20px;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-bottom: 32px;
+}
+
+.branch-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.branch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 28px;
+  border-radius: 12px;
+  border: 5px solid #111827;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  text-align: center;
+}
+
+.branch-btn:hover {
+  transform: translateY(-3px);
+}
+
+.branch-btn.route-b {
+  background: #e2c340;
+  color: #111827;
+  box-shadow: 6px 6px 0 #0b0f14;
+}
+
+.branch-btn.route-a {
+  background: #334155;
+  color: #f8fafc;
+  box-shadow: 6px 6px 0 #0b0f14;
+}
+
+.branch-btn.route-c {
+  background: #1e293b;
+  color: #cbd5e1;
+  box-shadow: 6px 6px 0 #0b0f14;
+}
+
+.branch-route-main {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}

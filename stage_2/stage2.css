@@ -1,0 +1,59 @@
+/* Stage 2: Primary Motor Cortex (Mirror Reflection Puzzle) */
+
+.stage-clear-overlay:not(.active),
+.menu-modal-overlay:not(.active),
+.item-modal-overlay:not(.active),
+.help-modal-overlay:not(.active),
+.minigame-modal-overlay:not(.active) {
+  display: none !important;
+  pointer-events: none !important;
+}
+.stage-clear-overlay:not(.active) *,
+.menu-modal-overlay:not(.active) *,
+.item-modal-overlay:not(.active) *,
+.help-modal-overlay:not(.active) *,
+.minigame-modal-overlay:not(.active) * {
+  pointer-events: none !important;
+}
+
+.stage2-title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 40px 76px;
+  background: #1C3651;
+  border: 6px solid #f4f3f9;
+  border-radius: 14px;
+  box-shadow: 12px 12px 0px #0b0f14, 0 24px 60px rgba(0, 0, 0, 0.9);
+  animation: titlePop 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.stage2-title-badge {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 32px;
+  letter-spacing: 6px;
+  color: #111827;
+  background: #e2c340;
+  border: 4px solid #111827;
+  border-radius: 8px;
+  padding: 4px 26px;
+  box-shadow: 4px 4px 0px #111827;
+}
+
+.stage2-title-main {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: 58px;
+  font-weight: 900;
+  letter-spacing: 8px;
+  color: #f4f3f9;
+  text-shadow: 5px 5px 0px #0b0f14;
+}
+
+.stage2-title-sub {
+  font-family: 'Impact', 'Consolas', 'Hiragino Kaku Gothic ProN', sans-serif;
+  font-size: 16px;
+  letter-spacing: 3px;
+  color: #e2c340;
+  text-shadow: 2px 2px 0px #0b0f14;
+}

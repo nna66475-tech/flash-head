@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLASH HEAD - STAGE 1 [実験室からの脱出]</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="game-wrapper">
+    <!-- 1920 x 1080 Native Resolution Canvas -->
+    <canvas id="gameCanvas" width="1920" height="1080"></canvas>
+
+    <!-- Stage 1 Top Header UI Bar (header_1.png) -->
+    <div id="stageHeaderBar" class="stage-header-bar">
+      <img src="stage_1/header_1.png" alt="Header UI" class="stage-header-img">
+      <!-- Clickable hotspot for MENU button on header -->
+      <button id="headerBtnMenu" class="header-hotspot-menu" title="メニューを開く"></button>
+      <!-- Clickable hotspot for HELP button on header -->
+      <button id="headerBtnHelp" class="header-hotspot-help" title="遊び方を見る"></button>
+      <!-- Clickable hotspot for ITEM button on header -->
+      <button id="headerBtnItem" class="header-hotspot-item" title="アイテム一覧を開く"></button>
+    </div>
+
+    <!-- Objective HUD (Black 60% rectangle, top 15.2%, centered, instruction only) -->
+    <div id="stageGoalHud" class="stage-goal-hud">
+      <div id="stageGoalText" class="goal-hud-text">探索し、この部屋を脱出しよう！</div>
+    </div>
+
+    <!-- Modal HELP Overlay with help1.png ~ help3.png -->
+    <div id="helpModalOverlay" class="help-modal-overlay">
+      <div id="helpModalCard" class="help-modal-card">
+        <img id="helpModalImg" src="stage_1/help1.png" alt="遊び方" class="help-modal-bg" draggable="false">
+        <button id="helpBtnPrev" class="help-arrow-btn help-arrow-left" title="前のページ"></button>
+        <button id="helpBtnNext" class="help-arrow-btn help-arrow-right" title="次のページ"></button>
+        <button id="helpBtnClose" class="help-btn-close" title="閉じる (ESC)">✕</button>
+        <div id="helpPageIndicator" class="help-page-indicator">1 / 3</div>
+      </div>
+    </div>
+
+    <!-- Modal Item Overlay with ITEM.png -->
+    <div id="itemModalOverlay" class="item-modal-overlay">
+      <div id="itemModalCard" class="item-modal-card">
+        <img src="stage_1/ITEM.png" alt="ITEM" class="item-modal-bg">
+
+        <!-- Left / Right navigation arrows (interactive hotspots over arrow graphics) -->
+        <button id="itemBtnPrev" class="item-arrow-btn item-arrow-left" title="前へ"></button>
+        <button id="itemBtnNext" class="item-arrow-btn item-arrow-right" title="次へ"></button>
+
+        <!-- Center items list / grid container -->
+        <div id="itemGridContainer" class="item-grid-container">
+          <!-- Dynamically populated or slot-based -->
+          <div id="itemCardHokokusho" class="item-entry locked" title="報告書">
+            <div class="item-icon-wrapper">
+              <img src="stage_1/hokokusho.png" alt="報告書" class="item-icon-img">
+            </div>
+            <span class="item-entry-name">報告書</span>
+          </div>
+        </div>
+
+        <!-- 戻る (Close) Button -->
+        <button id="itemBtnBack" class="item-hotspot-back" title="アイテム画面を閉じる"></button>
+      </div>
+    </div>
+
+    <!-- Modal Menu Overlay with MENU.png -->
+    <div id="menuModalOverlay" class="menu-modal-overlay">
+      <div id="menuModalCard" class="menu-modal-card">
+        <img src="stage_1/MENU.png" alt="MENU" class="menu-modal-bg">
+
+        <!-- Controls mapped onto the MENU.png holes -->
+        <!-- BGM Volume Slider (top-left gap) -->
+        <div class="menu-slot menu-slot-bgm">
+          <input type="range" id="menuSliderBgm" min="0" max="100" value="28" class="menu-slider">
+          <span id="menuLabelBgm" class="menu-val-text">28%</span>
+        </div>
+
+        <!-- SE Volume Slider (top-right gap) -->
+        <div class="menu-slot menu-slot-se">
+          <input type="range" id="menuSliderSe" min="0" max="100" value="50" class="menu-slider">
+          <span id="menuLabelSe" class="menu-val-text">50%</span>
+        </div>
+
+        <!-- FULLSCREEN Toggle (ON / OFF buttons over the ON OFF holes) -->
+        <button id="menuBtnFsOn" class="menu-btn-fs menu-btn-fs-on" title="全画面 ON"></button>
+        <button id="menuBtnFsOff" class="menu-btn-fs menu-btn-fs-off active" title="全画面 OFF"></button>
+
+        <!-- BRIGHTNESS Slider (under BRIGHTNESS label) -->
+        <div class="menu-slot menu-slot-brightness">
+          <input type="range" id="menuSliderBrightness" min="50" max="150" value="100" class="menu-slider">
+          <span id="menuLabelBrightness" class="menu-val-text">100%</span>
+        </div>
+
+        <!-- HOME Button (currently inactive / placeholder) -->
+        <button id="menuBtnHome" class="menu-hotspot-home" title="HOME"></button>
+
+        <!-- RESET Button (restart stage) -->
+        <button id="menuBtnReset" class="menu-hotspot-reset" title="最初からやり直す"></button>
+
+        <!-- 戻る (Close) Button -->
+        <button id="menuBtnBack" class="menu-hotspot-back" title="メニューを閉じる"></button>
+      </div>
+    </div>
+
+    <!-- Stage 1 Title Card Overlay -->
+    <div id="stageTitleOverlay" class="stage-title-overlay">
+      <img src="../parts/stage1_title.png" alt="STAGE 1" class="stage-title-img">
+    </div>
+
+    <!-- HOME / Title Screen Overlay (Shown on load & via MENU -> HOME) -->
+    <div id="homeTitleOverlay" class="home-title-overlay active">
+      <div class="home-title-card">
+        <div class="home-logo-main">FLASH HEAD</div>
+        <div class="home-logo-sub">2D PUZZLE ADVENTURE</div>
+        <div class="home-btn-group">
+          <button id="homeBtnStart" class="home-menu-btn is-primary">START</button>
+          <button id="homeBtnHelp" class="home-menu-btn">遊び方</button>
+          <button id="homeBtnStageSelect" class="home-menu-btn">ステージ選択</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stage Select Modal (Unlocks stages as you clear them) -->
+    <div id="stageSelectOverlay" class="stage-select-overlay">
+      <div class="stage-select-card">
+        <div class="stage-select-title">STAGE SELECT // ステージ選択</div>
+        <div id="stageSelectGrid" class="stage-select-grid"></div>
+        <button id="stageSelectClose" class="stage-select-close">戻る</button>
+      </div>
+    </div>
+
+    <!-- Among Us Style Mini-Game Task Modal Overlay -->
+    <div id="minigameModalOverlay" class="minigame-modal-overlay">
+      <div id="minigameModalCard" class="minigame-modal-card">
+        <!-- Sci-Fi Terminal Header -->
+        <div class="minigame-header">
+          <div class="minigame-header-left">
+            <span class="minigame-status-dot"></span>
+            <span class="minigame-sys-title">SYSTEM ACCESS // CONNECTED</span>
+          </div>
+          <div class="minigame-target-badge" id="minigameTargetBadge">TARGET: UNKNOWN</div>
+          <button id="minigameBtnClose" class="minigame-btn-close" title="閉じる (ESC)">✕</button>
+        </div>
+
+        <!-- Subheader: Task info & progress -->
+        <div class="minigame-subheader">
+          <div class="minigame-task-meta">
+            <div class="minigame-task-title" id="minigameTaskTitle">TASK // PRESSURE CONTROL</div>
+            <div class="minigame-task-desc" id="minigameTaskDesc">Adjust pressure to the safe range.</div>
+          </div>
+          <div class="minigame-task-progress-box">
+            <span class="minigame-progress-label">TASK PROGRESS</span>
+            <div class="minigame-progress-bar-bg">
+              <div id="minigameProgressBar" class="minigame-progress-bar-fill"></div>
+            </div>
+            <span id="minigameProgressText" class="minigame-progress-val">0%</span>
+          </div>
+        </div>
+
+        <!-- Interactive Task Stage Body (where mini-game renders) -->
+        <div id="minigameBody" class="minigame-body">
+          <!-- Dynamically populated or switchable sub-game templates -->
+        </div>
+
+        <!-- Task Complete Banner (Popup when task finishes) -->
+        <div id="minigameCompleteBanner" class="minigame-complete-banner">
+          <div class="minigame-complete-title">TASK COMPLETE!</div>
+          <div class="minigame-complete-sub">DATA ANALYZED // ACQUIRING LOG...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay UI for Monologue & Comic Flash Popup -->
+    <div id="comicFlashOverlay" class="comic-overlay"></div>
+
+    <!-- Dialogue Box & Tachie UI -->
+    <div id="dialogueContainer" class="dialogue-container hidden">
+      <div id="tachieWrapper" class="tachie-wrapper">
+        <img id="tachieImg" class="tachie-img" src="" alt="立ち絵">
+      </div>
+      <div id="dialogueBox" class="dialogue-box">
+        <img src="stage_1/message_box.png" alt="Message Box" class="dialogue-bg-img">
+        <div id="dialogueSpeaker" class="dialogue-speaker">？？？</div>
+        <div class="dialogue-content-body">
+          <div id="dialogueText" class="dialogue-text"></div>
+          <div id="dialogueEnText" class="dialogue-en-text"></div>
+        </div>
+        <div class="dialogue-hint">▼ クリック / Space / Enter で次へ</div>
+      </div>
+    </div>
+    <!-- Stage Clear Overlay Screen with game_clear.png -->
+    <div id="stageClearOverlay" class="stage-clear-overlay">
+      <div class="clear-modal-card">
+        <img src="stage_1/game_clear.png" alt="GAME CLEAR" class="clear-modal-bg">
+        <!-- NEXT Button Hotspot -->
+        <button id="clearBtnNext" class="clear-hotspot-next" title="STAGE 2 に進む"></button>
+        <!-- RESET Button Hotspot -->
+        <button id="clearBtnReset" class="clear-hotspot-reset" title="最初からやり直す"></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

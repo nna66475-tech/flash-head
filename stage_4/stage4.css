@@ -1,0 +1,180 @@
+/* Stage 4: Acoustic Lab Sector (Hearing/Rhythm Task & Echoing Distant Voices) */
+
+.stage-clear-overlay:not(.active),
+.menu-modal-overlay:not(.active),
+.item-modal-overlay:not(.active),
+.help-modal-overlay:not(.active),
+.minigame-modal-overlay:not(.active) {
+  display: none !important;
+  pointer-events: none !important;
+}
+.stage-clear-overlay:not(.active) *,
+.menu-modal-overlay:not(.active) *,
+.item-modal-overlay:not(.active) *,
+.help-modal-overlay:not(.active) *,
+.minigame-modal-overlay:not(.active) * {
+  pointer-events: none !important;
+}
+
+.stage4-title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 40px 76px;
+  background: #1C3651;
+  border: 6px solid #f4f3f9;
+  border-radius: 14px;
+  box-shadow: 12px 12px 0px #0b0f14, 0 24px 60px rgba(0, 0, 0, 0.9);
+  animation: titlePop 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.stage4-title-badge {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 32px;
+  letter-spacing: 6px;
+  color: #111827;
+  background: #e2c340;
+  border: 4px solid #111827;
+  border-radius: 8px;
+  padding: 4px 26px;
+  box-shadow: 4px 4px 0px #111827;
+}
+
+.stage4-title-main {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: 58px;
+  font-weight: 900;
+  letter-spacing: 8px;
+  color: #f4f3f9;
+  text-shadow: 5px 5px 0px #0b0f14;
+}
+
+.stage4-title-sub {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #e2c340;
+}
+
+/* Mission HUD: Black rectangle 60% opacity, centered just below header bar, instruction only */
+.stage-goal-hud {
+  position: absolute;
+  top: 15.2%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  padding: 10px 24px;
+  background: rgba(0, 0, 0, 0.6);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+  text-align: center;
+  max-width: 72%;
+  white-space: nowrap;
+}
+
+.goal-hud-text {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: clamp(12px, 1.1vw, 18px);
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}
+
+/* Muffled Distant Echoing Voice Overlay */
+.echo-voice-overlay {
+  position: absolute;
+  top: 23%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  text-align: center;
+}
+
+.echo-voice-overlay.show {
+  opacity: 1;
+}
+
+.echo-voice-text {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: clamp(20px, 2.2vw, 38px);
+  font-weight: 900;
+  letter-spacing: 5px;
+  color: rgba(248, 250, 252, 0.92);
+  text-shadow: 0 0 18px rgba(147, 197, 253, 0.85), 0 0 36px rgba(59, 130, 246, 0.55), 3px 3px 0px rgba(15, 23, 42, 0.8);
+  filter: blur(0.4px);
+}
+
+/* Mini-Game 5: Timing Stop Panel (mini_game5.png + stop1.png / stop2.png) */
+.timing-counter {
+  position: absolute;
+  top: 10.5%;
+  right: 11.5%;
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: clamp(28px, 3.8vw, 56px);
+  font-weight: 900;
+  color: #0b0f14;
+  letter-spacing: 2px;
+  line-height: 1;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.timing-track-area {
+  position: absolute;
+  left: 11.2%;
+  top: 32.5%;
+  width: 77.6%;
+  height: 18%;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.timing-red-bar {
+  position: absolute;
+  top: -24%;
+  height: 148%;
+  width: 6.2%;
+  background: #d84550;
+  transform: translateX(-50%);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.timing-stop-btn {
+  position: absolute;
+  left: 21.5%;
+  top: 59.5%;
+  width: 28.5%;
+  height: 25.5%;
+  cursor: pointer;
+  z-index: 5;
+  user-select: none;
+}
+
+.timing-stop-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+
+.timing-stop-img.is-down {
+  opacity: 0;
+}
+
+.timing-stop-btn.pressed .timing-stop-img.is-up {
+  opacity: 0;
+}
+
+.timing-stop-btn.pressed .timing-stop-img.is-down {
+  opacity: 1;
+}

@@ -1,0 +1,39 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLASH HEAD - STAGE 10 [ENDING]</title>
+  <link rel="stylesheet" href="../stage_1/style.css">
+  <link rel="stylesheet" href="stage10.css">
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="endingCanvas" width="1920" height="1080"></canvas>
+
+    <!-- Ending Story Dialogue Box -->
+    <div id="endingDialogueBox" class="ending-dialogue-box">
+      <div id="endingSpeaker" class="ending-speaker"></div>
+      <div id="endingTextJp" class="ending-text-jp"></div>
+      <div id="endingTextEn" class="ending-text-en"></div>
+      <div class="ending-hint">▼ クリック / Space / Enter で次へ</div>
+    </div>
+
+    <!-- Final End Card -->
+    <div id="endCardOverlay" class="end-card-overlay">
+      <div class="end-card">
+        <div id="endBadge" class="end-badge">ENDING</div>
+        <div id="endTitle" class="end-title">FLASH HEAD</div>
+        <div id="endSub" class="end-sub">THANK YOU FOR PLAYING</div>
+        <div class="end-actions">
+          <button id="btnOtherRoute" class="end-btn primary">もう一方のエンディングを見る</button>
+          <button id="btnBackStage9" class="end-btn secondary">STAGE 9 の選択へ戻る</button>
+          <button id="btnBackStage1" class="end-btn secondary">STAGE 1 から遊ぶ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+/* Stage 3: Visual Cortex (Momentary Flash Vision & Afterimage) */
+
+.stage-clear-overlay:not(.active),
+.menu-modal-overlay:not(.active),
+.item-modal-overlay:not(.active),
+.help-modal-overlay:not(.active),
+.minigame-modal-overlay:not(.active) {
+  display: none !important;
+  pointer-events: none !important;
+}
+.stage-clear-overlay:not(.active) *,
+.menu-modal-overlay:not(.active) *,
+.item-modal-overlay:not(.active) *,
+.help-modal-overlay:not(.active) *,
+.minigame-modal-overlay:not(.active) * {
+  pointer-events: none !important;
+}
+
+.stage3-title-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 40px 76px;
+  background: #1C3651;
+  border: 6px solid #f4f3f9;
+  border-radius: 14px;
+  box-shadow: 12px 12px 0px #0b0f14, 0 24px 60px rgba(0, 0, 0, 0.9);
+  animation: titlePop 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.stage3-title-badge {
+  font-family: 'Impact', 'Arial Black', sans-serif;
+  font-size: 32px;
+  letter-spacing: 6px;
+  color: #111827;
+  background: #e2c340;
+  border: 4px solid #111827;
+  border-radius: 8px;
+  padding: 4px 26px;
+  box-shadow: 4px 4px 0px #111827;
+}
+
+.stage3-title-main {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: 58px;
+  font-weight: 900;
+  letter-spacing: 8px;
+  color: #f4f3f9;
+  text-shadow: 5px 5px 0px #0b0f14;
+}
+
+.stage3-title-sub {
+  font-family: 'Impact', 'Consolas', 'Hiragino Kaku Gothic ProN', sans-serif;
+  font-size: 16px;
+  letter-spacing: 3px;
+  color: #e2c340;
+  text-shadow: 2px 2px 0px #0b0f14;
+}
+
+/* Hold-to-Charge FLASH Button */
+.flash-charge-btn {
+  position: absolute;
+  top: 9.8%;
+  left: 2.2%;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 240px;
+  padding: 8px 14px;
+  background: #111827;
+  border: 4px solid #e2c340;
+  border-radius: 10px;
+  color: #f4f3f9;
+  cursor: pointer;
+  box-shadow: 4px 4px 0px #0b0f14;
+  transition: transform 0.1s ease, background-color 0.12s ease;
+}
+
+.flash-charge-btn:hover {
+  transform: translate(-1px, -1px);
+}
+
+.flash-charge-btn.charging {
+  background: #1e293b;
+  border-color: #fef08a;
+  box-shadow: 4px 4px 0px #0b0f14, 0 0 22px rgba(254, 240, 138, 0.85);
+}
+
+.flash-charge-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'Impact', 'Hiragino Kaku Gothic ProN', sans-serif;
+  font-size: clamp(12px, 1.05vw, 17px);
+  letter-spacing: 1px;
+}
+
+.flash-bolt {
+  color: #e2c340;
+}
+
+.flash-charge-bar-bg {
+  width: 100%;
+  height: 12px;
+  background: #0b0f14;
+  border: 2px solid #475569;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.flash-charge-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #e2c340, #fef08a);
+  transition: width 0.04s linear;
+}
+
+.stage-goal-hud {
+  position: absolute;
+  top: 15.2%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 35;
+  padding: 10px 24px;
+  background: rgba(0, 0, 0, 0.6);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  pointer-events: none;
+  text-align: center;
+  max-width: 72%;
+  white-space: nowrap;
+}
+
+.goal-hud-text {
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
+  font-size: clamp(12px, 1.1vw, 18px);
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.5px;
+}
