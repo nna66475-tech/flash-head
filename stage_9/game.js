@@ -1,3 +1,4 @@
+try { if (localStorage.getItem('flashHeadLang') === 'en') document.addEventListener('DOMContentLoaded', () => document.body.classList.add('lang-en')); } catch (e) {}
 // FLASH HEAD - STAGE 9 [最深部・中枢: 神経が集まる背景・すべての真相 & エンド分岐選択]
 const S1 = '../stage_1/';
 const PARTS = '../parts/';
@@ -109,6 +110,8 @@ class Stage9Game {
     this.player = { x: 260, speed: 6.2, facing: 1, isMoving: false, wasMoving: false, bulbWorldX: 0, bulbWorldY: 0, glowPulse: 0 };
     this.anim = { fps: 9, timer: 0, frame: 0 };
     this.cameraX = 0;
+    this.honeImg = this.loadImage('../hone.png');
+    this.honeTimer = 0;
 
     this.flashCharge = { holding: false, keyLocked: false, value: 0, lastSound: 0, whiteAlpha: 0, textTimer: 0, shake: 0 };
 
@@ -207,6 +210,7 @@ class Stage9Game {
       this.branchOpen = false;
       this.routeMode = 'know_all';
       this.audio.playFlashBurst();
+    this.honeTimer = 0.65;
       this.whiteTransitionAlpha = 1.0;
       this.blackoutAlpha = 1.0;
       setTimeout(() => {
@@ -222,6 +226,7 @@ class Stage9Game {
           { text: 'さあ、<ruby>目<rt>め</rt></ruby>を<ruby>覚<rt>さ</rt></ruby>ませ', en: 'Now... wake up.', tachie: 'ikari1' }
         ], () => {
           this.audio.playFlashBurst();
+    this.honeTimer = 0.65;
           this.whiteTransitionAlpha = 1.0;
           setTimeout(() => { window.location.href = '../stage_10/index.html?route=B'; }, 650);
         });
@@ -287,6 +292,7 @@ class Stage9Game {
     const btn = document.getElementById('flashChargeBtn'); if (btn) btn.classList.remove('charging');
     const f = document.getElementById('flashChargeFill'); if (f) f.style.width = '0%';
     this.audio.playFlashBurst();
+    this.honeTimer = 0.65;
   }
 
   // ===================== Dialogue =====================
@@ -458,6 +464,7 @@ class Stage9Game {
       
       if (fc.value >= 1) this.releaseFlash(true);
     }
+    if (this.honeTimer > 0) this.honeTimer = Math.max(0, this.honeTimer - dt);
     if (fc.whiteAlpha > 0) fc.whiteAlpha = Math.max(0, fc.whiteAlpha - dt * 2.2);
     if (fc.textTimer > 0) fc.textTimer = Math.max(0, fc.textTimer - dt);
     if (fc.shake > 0) fc.shake = Math.max(0, fc.shake - dt * 45);
@@ -611,13 +618,26 @@ class Stage9Game {
   }
 
   drawPlayer() {
-    const img = this.walkSprites[this.anim.frame];
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const s = this.charScale, w = img.naturalWidth * s, h = img.naturalHeight * s, sx = this.player.x - this.cameraX;
+    const baseImg = this.walkSprites[this.anim.frame];
+    if (!baseImg || !baseImg.complete || !baseImg.naturalWidth) return;
+    const hasHone = this.honeTimer > 0 && this.honeImg && this.honeImg.complete && this.honeImg.naturalWidth > 0;
+    const honeAlpha = hasHone ? Math.min(1, this.honeTimer / 0.25) : 0;
+    const s = this.charScale, h = baseImg.naturalHeight * s, w = baseImg.naturalWidth * s;
+    const jitterX = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 10 : 0;
+    const jitterY = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 6 : 0;
+    const sx = this.player.x - this.cameraX + jitterX;
     this.ctx.save();
-    this.ctx.translate(sx, this.floorY);
+    this.ctx.translate(sx, this.floorY + jitterY);
     if (this.player.facing === -1) this.ctx.scale(-1, 1);
-    this.ctx.drawImage(img, -w / 2, -h + 4, w, h);
+    if (honeAlpha < 1) {
+      this.ctx.drawImage(baseImg, -w / 2, -h + 4, w, h);
+    }
+    if (hasHone && honeAlpha > 0) {
+      const hW = h * (this.honeImg.naturalWidth / this.honeImg.naturalHeight);
+      this.ctx.globalAlpha = honeAlpha;
+      this.ctx.drawImage(this.honeImg, -hW / 2, -h + 4, hW, h);
+      this.ctx.globalAlpha = 1;
+    }
     this.ctx.restore();
   }
 

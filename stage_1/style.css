@@ -1098,8 +1098,8 @@ canvas {
   position: absolute;
   right: 17%; /* Aligned neatly with the right edge of the message box */
   bottom: 2.2%; /* Perfectly aligned with the bottom of dialogue box */
-  width: 13%;
-  height: 36%;
+  width: 17%;
+  height: 48%;
   pointer-events: none;
   z-index: 130; /* In FRONT of dialogue box (125) */
   display: flex;
@@ -1219,8 +1219,8 @@ canvas {
 
 .dialogue-text {
   font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', 'Segoe UI', sans-serif;
-  font-size: clamp(11px, 1.3vw, 22px);
-  line-height: 1.48;
+  font-size: clamp(14px, 1.65vw, 28px);
+  line-height: 1.5;
   color: #ffffff;
   font-weight: 700;
   letter-spacing: 0.8px;
@@ -1252,7 +1252,7 @@ canvas {
 
 .dialogue-text rt {
   font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', sans-serif;
-  font-size: clamp(7px, 0.65vw, 11px);
+  font-size: clamp(8px, 0.78vw, 13px);
   color: #fef08a;
   letter-spacing: 0.5px;
   font-weight: normal;
@@ -2605,8 +2605,8 @@ canvas {
 
 @media (max-height: 760px), (max-width: 1280px) {
   .tachie-wrapper {
-    height: 34%;
-    width: 12.5%;
+    height: 45%;
+    width: 16%;
     bottom: 2%;
   }
 
@@ -2616,8 +2616,8 @@ canvas {
   }
 
   .dialogue-text {
-    font-size: clamp(11px, 1.2vw, 18px);
-    line-height: 1.4;
+    font-size: clamp(13px, 1.5vw, 24px);
+    line-height: 1.45;
   }
 
   .dialogue-en-text {
@@ -2633,8 +2633,8 @@ canvas {
 
 @media (max-height: 560px), (max-width: 900px) {
   .tachie-wrapper {
-    height: 32%;
-    width: 12%;
+    height: 42%;
+    width: 15%;
   }
 
   .dialogue-box {
@@ -2642,10 +2642,180 @@ canvas {
   }
 
   .dialogue-text {
-    font-size: clamp(10px, 1.15vw, 15px);
+    font-size: clamp(12px, 1.4vw, 20px);
   }
 
   .dialogue-en-text {
     display: none;
   }
+}
+
+/* ===================== Language Mode (JA default / EN via HOME LANGUAGE button) ===================== */
+.dialogue-en-text {
+  display: none;
+}
+
+body.lang-en .dialogue-box:has(.dialogue-en-text:not(:empty)) .dialogue-text {
+  display: none;
+}
+
+body.lang-en .dialogue-box:has(.dialogue-en-text:not(:empty)) .dialogue-en-text {
+  display: block;
+  font-size: clamp(14px, 1.65vw, 28px);
+  line-height: 1.5;
+  color: #ffffff;
+  font-weight: 700;
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+body.lang-en .dialogue-box.is-info-box:has(.dialogue-en-text:not(:empty)) .dialogue-en-text {
+  color: #1e293b;
+  text-shadow: none;
+}
+
+/* ===================== Zoomed Completed Report Overlay (houkokusho_zoom.png) ===================== */
+.report-zoom-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 190;
+  background: rgba(2, 6, 23, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.report-zoom-overlay.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.report-zoom-card {
+  position: relative;
+  height: 82%;
+  max-width: 86%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(0.86);
+  transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.report-zoom-overlay.active .report-zoom-card {
+  transform: scale(1);
+}
+
+.report-zoom-bg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 24px 60px rgba(0, 0, 0, 0.85));
+}
+
+.report-zoom-content {
+  position: absolute;
+  inset: 14% 15% 14% 15%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 14px;
+  font-family: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Meiryo', serif;
+  color: #1e293b;
+  overflow-y: auto;
+}
+
+.report-zoom-title {
+  font-size: clamp(18px, 2vw, 30px);
+  font-weight: 900;
+  border-bottom: 3px solid rgba(30, 41, 59, 0.45);
+  padding-bottom: 8px;
+  letter-spacing: 2px;
+}
+
+.report-zoom-body {
+  font-size: clamp(14px, 1.45vw, 23px);
+  font-weight: 700;
+  line-height: 1.85;
+  white-space: pre-line;
+}
+
+.report-zoom-hint {
+  position: absolute;
+  bottom: 3.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.88);
+  color: #fef08a;
+  border: 2px solid #e2c340;
+  border-radius: 999px;
+  padding: 6px 22px;
+  font-size: clamp(12px, 1.1vw, 17px);
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+/* ===================== Smartphone / iPad Touch Controls Overlay ===================== */
+html, body {
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.touch-controls-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 18px 22px;
+  box-sizing: border-box;
+}
+
+.touch-dpad,
+.touch-actions {
+  display: flex;
+  gap: 14px;
+  pointer-events: none;
+}
+
+.touch-btn {
+  pointer-events: auto;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.58);
+  border: 3px solid rgba(255, 255, 255, 0.55);
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, background-color 0.08s ease;
+}
+
+.touch-btn.active {
+  transform: scale(0.92);
+  background: rgba(226, 195, 64, 0.78);
+  border-color: #fef08a;
+  color: #0f172a;
+}
+
+.touch-btn-flash {
+  border-color: #e2c340;
+  color: #fef08a;
 }

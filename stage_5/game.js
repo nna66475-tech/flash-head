@@ -1,3 +1,4 @@
+try { if (localStorage.getItem('flashHeadLang') === 'en') document.addEventListener('DOMContentLoaded', () => document.body.classList.add('lang-en')); } catch (e) {}
 // FLASH HEAD - STAGE 5 [中央連絡通路: 移動シャトル足場での東西横断 & 物忘れの日記]
 // Built exclusively by composing user-created assets from ../parts/ + shared UI from ../stage_1/
 const S1 = '../stage_1/';
@@ -238,6 +239,8 @@ class Stage5Game {
     this.player = { x: 260, speed: 6.5, facing: 1, isMoving: false, wasMoving: false, bulbWorldX: 0, bulbWorldY: 0, glowPulse: 0, falling: false, fallY: 0, fallVy: 0, fallFade: 0 };
     this.anim = { fps: 9, timer: 0, frame: 0 };
     this.cameraX = 0;
+    this.honeImg = this.loadImage('../hone.png');
+    this.honeTimer = 0;
 
     this.flashCharge = { holding: false, keyLocked: false, value: 0, lastSound: 0, visionAlpha: 0, whiteAlpha: 0, textTimer: 0, shake: 0 };
 
@@ -274,11 +277,11 @@ class Stage5Game {
         x: 2130,
         y: 620,
         radius: 260,
-        name: '連絡シャトル制御盤',
+        name: '動く足場スイッチ',
         taskType: 'charge',
         completed: false,
-        text: '連絡シャトルの<ruby>電源<rt>でんげん</rt></ruby>が<ruby>入<rt>はい</rt></ruby>った！<ruby>動<rt>うご</rt></ruby>く<ruby>足場<rt>あしば</rt></ruby>に<ruby>乗<rt>の</rt></ruby>って<ruby>東側<rt>ひがしがわ</rt></ruby>の<ruby>区画<rt>くかく</rt></ruby>へ<ruby>渡<rt>わた</rt></ruby>ろう！',
-        en: 'The relay shuttle is powered! Ride the moving platform across to the east wing!',
+        text: 'よし、<ruby>動<rt>うご</rt></ruby>く<ruby>足場<rt>あしば</rt></ruby>に<ruby>電気<rt>でんき</rt></ruby>が<ruby>入<rt>はい</rt></ruby>った！ <ruby>乗<rt>の</rt></ruby>って<ruby>向<rt>む</rt></ruby>こう<ruby>側<rt>がわ</rt></ruby>へ<ruby>渡<rt>わた</rt></ruby>ろう！',
+        en: 'Alright, the moving platform is on! Hop on and ride across!',
         tachie: 'niyari'
       },
       {
@@ -286,11 +289,11 @@ class Stage5Game {
         x: 4920,
         y: 620,
         radius: 260,
-        name: '東側ジェネレーター制御',
+        name: 'データマシン',
         taskType: 'signal',
         completed: false,
-        text: '<ruby>記録<rt>きろく</rt></ruby>データを<ruby>復元<rt>ふくげん</rt></ruby>したが……<ruby>実験<rt>じっけん</rt></ruby>データではなく、やけに<ruby>私的<rt>してき</rt></ruby>な<ruby>日記<rt>にっき</rt></ruby>ばかりが<ruby>混<rt>ま</rt></ruby>ざっているな……？',
-        en: 'I restored the server data... but instead of lab records, it is filled with strangely personal diary entries...?',
+        text: 'データを<ruby>見<rt>み</rt></ruby>てみたが……<ruby>実験<rt>じっけん</rt></ruby>メモじゃなくて、<ruby>誰<rt>だれ</rt></ruby>かの<ruby>日記<rt>にっき</rt></ruby>ばかり<ruby>入<rt>はい</rt></ruby>ってるぞ……？',
+        en: 'I checked the data... Instead of lab notes, it is full of someone\'s diary...?',
         tachie: 'komari'
       },
       {
@@ -392,6 +395,21 @@ class Stage5Game {
     if (btn) btn.classList.remove('charging');
     if (fill) fill.style.width = '0%';
     this.audio.playFlashBurst();
+    this.honeTimer = 0.65;
+
+    // Power breaker with FLASH! when standing near it
+    if (this.breaker && !this.breaker.isOn && Math.abs(this.player.x - this.breaker.x) <= 280) {
+      this.breaker.isOn = true;
+      this.isPowerOn = true;
+      if (this.diary) this.diary.visible = true;
+      const bt = this.inspectPoints.find((p) => p.id === 'corridor_breaker');
+      if (bt) bt.completed = true;
+      this.audio.play('chime');
+      this.updateGoalHud();
+      if (bt) {
+        this.startDialogue([{ speaker: 'フラッシュ', text: bt.text, en: bt.en, tachie: bt.tachie || 'tujou', box: 'info' }]);
+      }
+    }
   }
 
   // ===================== Dialogue & Typewriter =====================
@@ -983,6 +1001,7 @@ class Stage5Game {
       if (fc.value >= 1) this.releaseFlash(true);
     }
     if (fc.visionAlpha > 0) fc.visionAlpha = Math.max(0, fc.visionAlpha - dt * 0.35);
+    if (this.honeTimer > 0) this.honeTimer = Math.max(0, this.honeTimer - dt);
     if (fc.whiteAlpha > 0) fc.whiteAlpha = Math.max(0, fc.whiteAlpha - dt * 2.2);
     if (fc.textTimer > 0) fc.textTimer = Math.max(0, fc.textTimer - dt);
     if (fc.shake > 0) fc.shake = Math.max(0, fc.shake - dt * 45);
@@ -1320,13 +1339,26 @@ class Stage5Game {
   }
 
   drawPlayer() {
-    const img = this.walkSprites[this.anim.frame];
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const s = this.charScale, w = img.naturalWidth * s, h = img.naturalHeight * s, sx = this.player.x - this.cameraX;
+    const baseImg = this.walkSprites[this.anim.frame];
+    if (!baseImg || !baseImg.complete || !baseImg.naturalWidth) return;
+    const hasHone = this.honeTimer > 0 && this.honeImg && this.honeImg.complete && this.honeImg.naturalWidth > 0;
+    const honeAlpha = hasHone ? Math.min(1, this.honeTimer / 0.25) : 0;
+    const s = this.charScale, h = baseImg.naturalHeight * s, w = baseImg.naturalWidth * s;
+    const jitterX = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 10 : 0;
+    const jitterY = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 6 : 0;
+    const sx = this.player.x - this.cameraX + jitterX;
     this.ctx.save();
-    this.ctx.translate(sx, this.floorY + (this.player.fallY || 0));
+    this.ctx.translate(sx, this.floorY + jitterY);
     if (this.player.facing === -1) this.ctx.scale(-1, 1);
-    this.ctx.drawImage(img, -w / 2, -h + 4, w, h);
+    if (honeAlpha < 1) {
+      this.ctx.drawImage(baseImg, -w / 2, -h + 4, w, h);
+    }
+    if (hasHone && honeAlpha > 0) {
+      const hW = h * (this.honeImg.naturalWidth / this.honeImg.naturalHeight);
+      this.ctx.globalAlpha = honeAlpha;
+      this.ctx.drawImage(this.honeImg, -hW / 2, -h + 4, hW, h);
+      this.ctx.globalAlpha = 1;
+    }
     this.ctx.restore();
   }
 

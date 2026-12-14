@@ -1,4 +1,5 @@
-﻿// FLASH HEAD - STAGE 8 [投影アーカイブ区画: 4つのホログラム情景・ストーリー重視ステージ]
+try { if (localStorage.getItem('flashHeadLang') === 'en') document.addEventListener('DOMContentLoaded', () => document.body.classList.add('lang-en')); } catch (e) {}
+// FLASH HEAD - STAGE 8 [投影アーカイブ区画: 4つのホログラム情景・ストーリー重視ステージ]
 const S1 = '../stage_1/';
 const PARTS = '../parts/';
 
@@ -155,6 +156,8 @@ class Stage8Game {
     this.player = { x: 260, speed: 6.2, facing: 1, isMoving: false, wasMoving: false, bulbWorldX: 0, bulbWorldY: 0, glowPulse: 0 };
     this.anim = { fps: 9, timer: 0, frame: 0 };
     this.cameraX = 0;
+    this.honeImg = this.loadImage('../hone.png');
+    this.honeTimer = 0;
 
     this.flashCharge = { holding: false, keyLocked: false, value: 0, lastSound: 0, whiteAlpha: 0, textTimer: 0, shake: 0 };
 
@@ -291,7 +294,7 @@ class Stage8Game {
     if (done >= this.holograms.length) {
       el.textContent = 'すべての情景を見届けた！右端の出口から最深部へ進め';
     } else {
-      el.textContent = `空間に浮かぶホログラム（情景）を確認して進め（${done} / ${this.holograms.length}）`;
+      el.textContent = `投影機の前で FLASH! (F長押し) を撃って記憶の写真を現像しよう（${done} / ${this.holograms.length}）`;
     }
   }
 
@@ -324,6 +327,16 @@ class Stage8Game {
     const btn = document.getElementById('flashChargeBtn'); if (btn) btn.classList.remove('charging');
     const f = document.getElementById('flashChargeFill'); if (f) f.style.width = '0%';
     this.audio.playFlashBurst();
+    this.honeTimer = 0.65;
+    // Develop memory photo with FLASH! when standing in front of a projector
+    if (this.activeInspectTarget && !this.dialogue.active && !this.isStageClear) {
+      const h = this.activeInspectTarget;
+      h.completed = true;
+      this.updateGoalHud();
+      setTimeout(() => {
+        if (!this.dialogue.active) this.startDialogue(h.lines);
+      }, 260);
+    }
   }
 
   // ===================== Dialogue =====================
@@ -553,6 +566,7 @@ class Stage8Game {
       
       if (fc.value >= 1) this.releaseFlash(true);
     }
+    if (this.honeTimer > 0) this.honeTimer = Math.max(0, this.honeTimer - dt);
     if (fc.whiteAlpha > 0) fc.whiteAlpha = Math.max(0, fc.whiteAlpha - dt * 2.2);
     if (fc.textTimer > 0) fc.textTimer = Math.max(0, fc.textTimer - dt);
     if (fc.shake > 0) fc.shake = Math.max(0, fc.shake - dt * 45);
@@ -785,13 +799,26 @@ class Stage8Game {
   }
 
   drawPlayer() {
-    const img = this.walkSprites[this.anim.frame];
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const s = this.charScale, w = img.naturalWidth * s, h = img.naturalHeight * s, sx = this.player.x - this.cameraX;
+    const baseImg = this.walkSprites[this.anim.frame];
+    if (!baseImg || !baseImg.complete || !baseImg.naturalWidth) return;
+    const hasHone = this.honeTimer > 0 && this.honeImg && this.honeImg.complete && this.honeImg.naturalWidth > 0;
+    const honeAlpha = hasHone ? Math.min(1, this.honeTimer / 0.25) : 0;
+    const s = this.charScale, h = baseImg.naturalHeight * s, w = baseImg.naturalWidth * s;
+    const jitterX = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 10 : 0;
+    const jitterY = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 6 : 0;
+    const sx = this.player.x - this.cameraX + jitterX;
     this.ctx.save();
-    this.ctx.translate(sx, this.floorY);
+    this.ctx.translate(sx, this.floorY + jitterY);
     if (this.player.facing === -1) this.ctx.scale(-1, 1);
-    this.ctx.drawImage(img, -w / 2, -h + 4, w, h);
+    if (honeAlpha < 1) {
+      this.ctx.drawImage(baseImg, -w / 2, -h + 4, w, h);
+    }
+    if (hasHone && honeAlpha > 0) {
+      const hW = h * (this.honeImg.naturalWidth / this.honeImg.naturalHeight);
+      this.ctx.globalAlpha = honeAlpha;
+      this.ctx.drawImage(this.honeImg, -hW / 2, -h + 4, hW, h);
+      this.ctx.globalAlpha = 1;
+    }
     this.ctx.restore();
   }
 

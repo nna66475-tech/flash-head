@@ -1,4 +1,5 @@
-﻿// FLASH HEAD - STAGE 2 [一次運動野: 基本アクション・鏡の反射パズル]
+try { if (localStorage.getItem('flashHeadLang') === 'en') document.addEventListener('DOMContentLoaded', () => document.body.classList.add('lang-en')); } catch (e) {}
+// FLASH HEAD - STAGE 2 [一次運動野: 基本アクション・鏡の反射パズル]
 // Built exclusively by composing user-created assets from ../parts/ + shared UI from ../stage_1/
 const S1 = '../stage_1/';
 const PARTS = '../parts/';
@@ -21,7 +22,8 @@ class AudioController {
       chime: new Audio(S1 + 'SE/Angel08-1(Chime-High-Long).mp3'),
       dialogueNext: new Audio(S1 + 'SE/決定ボタンを押す2.mp3'),
       messageShow: new Audio(S1 + 'SE/メッセージ表示音1.mp3'),
-      flashCharge: new Audio('../SE/nc94573_『キュイーン!!』(エネルギーが溜まっていく).mp3')
+      flashCharge: new Audio('../SE/nc94573_『キュイーン!!』(エネルギーが溜まっていく).mp3'),
+      cameraShutter: new Audio('../SE/カメラのシャッター3.mp3')
     };
     this.setSeVolume(this.seVolume);
   }
@@ -247,6 +249,7 @@ class Stage2Game {
 
     this.initState();
     this.setupInputs();
+    this.setupFlashChargeUI();
     this.setupMenu();
     this.setupHelp();
     this.setupItem();
@@ -270,6 +273,37 @@ class Stage2Game {
     this.player = { x: 260, speed: 5.5, facing: 1, isMoving: false, wasMoving: false, bulbWorldX: 0, bulbWorldY: 0, glowPulse: 0 };
     this.anim = { fps: 9, timer: 0, frame: 0 };
     this.cameraX = 0;
+    this.flashCharge = { holding: false, keyLocked: false, value: 0, whiteAlpha: 0 };
+    this.honeImg = new Image();
+    this.honeImg.src = '../hone.png';
+    this.honeTimer = 0;
+    this.kakeraImg = new Image();
+    this.kakeraImg.src = '../parts/houkokusho_kakera.png';
+    // New Prototype Systems: FLASH Ammo Limit (4), Recharge Stations, A/B Toggle Walls + Sensor Switch Box, Light-Link Nodes, Report Fragments (4)
+    this.flashAmmo = { current: 4, max: 4, emptyWarnTimer: 0 };
+    this.toggleState = 0; // 0: A=ON / B=OFF, 1: A=OFF / B=ON
+    this.toggleWalls = [
+      { x: 1320, w: 64, group: 'A' },
+      { x: 2150, w: 64, group: 'B' },
+      { x: 3180, w: 64, group: 'A' }
+    ];
+    this.switchBoxes = [
+      { x: 1140, y: 660, targetX: 1320, targetY: 660 },
+      { x: 1970, y: 660, targetX: 2150, targetY: 660 }
+    ];
+    this.togglePlatforms = [
+      { x: 2560, y: 760, w: 220, h: 28, group: 'A' }
+    ];
+    this.rechargeStations = [
+      { x: 520, w: 140, cooldown: 0 },
+      { x: 2420, w: 140, cooldown: 0 }
+    ];
+    this.lightNodes = [
+      { x: 1620, y: 470, lit: false },
+      { x: 2880, y: 470, lit: false }
+    ];
+    this.worldFragment = { x: 2660, collected: false };
+    this.reportFragments = { count: 0, total: 4, toastText: '', toastTimer: 0 };
 
     // Breaker (#e2c340 movable levers on parts/breaker_box.png)
     this.breaker = {
@@ -336,11 +370,11 @@ class Stage2Game {
         x: 3440,
         y: 650,
         radius: 220,
-        name: '光学伝達マシン',
+        name: '光のしかけ',
         taskType: 'signal',
         completed: false,
-        text: '「<ruby>第<rt>だい</rt></ruby>2<ruby>実験棟<rt>じっけんとう</rt></ruby>・<ruby>光学伝達回路<rt>こうがくでんたつかいろ</rt></ruby>」と<ruby>記<rt>しる</rt></ruby>されている。2<ruby>枚<rt>まい</rt></ruby>の<ruby>鏡<rt>かがみ</rt></ruby>で<ruby>光<rt>ひかり</rt></ruby>を<ruby>天井<rt>てんじょう</rt></ruby><ruby>経由<rt>けいゆ</rt></ruby>で<ruby>右上<rt>みぎうえ</rt></ruby>のソーラーパネルへ<ruby>反射<rt>はんしゃ</rt></ruby>させれば<ruby>通電<rt>つうでん</rt></ruby>するようだ！',
-        en: 'Labeled "Sector 02 - Optical Relay Circuit". Reflecting the beam via the ceiling mirror into the upper-right solar panel should restore power!',
+        text: 'なるほど！2<ruby>枚<rt>まい</rt></ruby>の<ruby>鏡<rt>かがみ</rt></ruby>をうまく<ruby>向<rt>む</rt></ruby>けて、<ruby>右上<rt>みぎうえ</rt></ruby>のソーラーパネルに<ruby>光<rt>ひかり</rt></ruby>を<ruby>届<rt>とど</rt></ruby>ければ<ruby>電気<rt>でんき</rt></ruby>がつくんだな！',
+        en: 'Aha! Aim the two mirrors so the light bounces into the solar panel up right!',
         tachie: 'metumuri'
       }
     ];
@@ -546,20 +580,36 @@ class Stage2Game {
         return;
       }
 
+      const rzOv = document.getElementById('reportZoomOverlay');
+      if (rzOv && rzOv.classList.contains('active')) {
+        if (e.key.toLowerCase() === 'e' || e.code === 'Escape') {
+          e.preventDefault();
+          rzOv.classList.remove('active');
+        }
+        return;
+      }
+
       if (this.minigameActive || this.busy || this.isStageClear) return;
 
-      // Rotate mirror or trigger inspect
-      if (e.code === 'Space' || e.code === 'Enter' || e.key.toLowerCase() === 'e') {
-        if (this.activeMirrorTarget) {
-          e.preventDefault();
-          this.rotateMirror(this.activeMirrorTarget);
-          return;
+      // Hold F to charge FLASH! (powers breaker when nearby, or sends light through aligned mirrors!)
+      if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        if (!e.repeat && !this.flashCharge.holding && !this.flashCharge.keyLocked) {
+          this.startFlashCharge();
         }
-        if (this.activeInspectTarget) {
-          e.preventDefault();
-          this.triggerInspect();
-          return;
-        }
+        return;
+      }
+
+      // Rotate mirror (Space only) or trigger inspect
+      if (e.code === 'Space' && this.activeMirrorTarget) {
+        e.preventDefault();
+        this.rotateMirror(this.activeMirrorTarget);
+        return;
+      }
+      if ((e.code === 'Space' || e.code === 'Enter' || e.key.toLowerCase() === 'e') && this.activeInspectTarget) {
+        e.preventDefault();
+        this.triggerInspect();
+        return;
       }
 
       const k = e.key.toLowerCase();
@@ -569,6 +619,7 @@ class Stage2Game {
 
     window.addEventListener('keyup', (e) => {
       const k = e.key.toLowerCase();
+      if (k === 'f') this.stopFlashCharge();
       if (k === 'w' || k === 'd' || k === 'arrowright') this.keys.w = false;
       if (k === 'a' || k === 'arrowleft') this.keys.a = false;
     });
@@ -832,11 +883,38 @@ class Stage2Game {
         this.breaker.isOn = true;
         this.audio.play('chime');
       }
+      this.collectReportFragment();
       this.updateGoalHud();
-      this.startDialogue([
-        { speaker: 'フラッシュ', text: target.text, en: target.en, tachie: target.tachie || 'tujou', box: 'info' }
-      ]);
-    }, 1500);
+    }, 1200);
+  }
+
+  openReportZoom(title, bodyText) {
+    const ov = document.getElementById('reportZoomOverlay');
+    const tEl = document.getElementById('reportZoomTitle');
+    const bEl = document.getElementById('reportZoomBody');
+    const closeBtn = document.getElementById('reportZoomClose');
+    if (!ov) return;
+    if (tEl) tEl.textContent = title;
+    if (bEl) bEl.textContent = bodyText;
+    ov.classList.add('active');
+    if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); ov.classList.remove('active'); };
+    ov.onclick = (e) => { if (e.target === ov) ov.classList.remove('active'); };
+  }
+
+  collectReportFragment() {
+    if (this.reportFragments.count >= this.reportFragments.total) return;
+    this.reportFragments.count++;
+    if (this.reportFragments.count >= this.reportFragments.total) {
+      this.report.collected = true;
+      this.reportFragments.toastText = '📄 報告書②が完成！（4 / 4）';
+      this.openReportZoom(
+        '報告書②',
+        'ニューロン（神経細胞）は、脳や神経系を構成する、情報を伝達する細胞。\n\n電気信号（活動電位）を発生させ、神経線維を通じて情報を伝える。\n\nシナプスを介してほかのニューロンとつながり、思考・記憶・運動などを支えている。'
+      );
+    } else {
+      this.reportFragments.toastText = `📄 報告書のカケラを入手！（${this.reportFragments.count} / ${this.reportFragments.total}）`;
+    }
+    this.reportFragments.toastTimer = 3.2;
   }
 
   // Completed Task: Charge (mini_game4 + charge1/2)
@@ -1082,16 +1160,99 @@ class Stage2Game {
   }
 
   // ===================== Mirror Reflection Logic =====================
+  setupFlashChargeUI() {
+    const btn = document.getElementById('flashChargeBtn');
+    if (!btn) return;
+    btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this.startFlashCharge(); });
+    window.addEventListener('pointerup', () => this.stopFlashCharge());
+    window.addEventListener('pointercancel', () => this.stopFlashCharge());
+  }
+
+  startFlashCharge() {
+    if (!this.stageReady || this.dialogue.active || this.minigameActive || this.isStageClear) return;
+    if (this.flashCharge.keyLocked || this.flashCharge.holding) return;
+    if (this.flashAmmo.current <= 0) {
+      this.flashAmmo.emptyWarnTimer = 1.6;
+      this.audio.play('dialogueNext');
+      return;
+    }
+    this.audio.init();
+    this.flashCharge.holding = true;
+    this.audio.play('flashCharge');
+    const btn = document.getElementById('flashChargeBtn');
+    if (btn) btn.classList.add('charging');
+  }
+
+  stopFlashCharge() {
+    this.flashCharge.keyLocked = false;
+    if (!this.flashCharge.holding) return;
+    this.flashCharge.holding = false;
+    if (this.audio.stop) this.audio.stop('flashCharge');
+    const btn = document.getElementById('flashChargeBtn');
+    if (btn) btn.classList.remove('charging');
+    if (this.flashCharge.value >= 0.45) {
+      this.releaseStage2Flash(false);
+    } else {
+      this.flashCharge.value = 0;
+      const fill = document.getElementById('flashChargeFill');
+      if (fill) fill.style.width = '0%';
+    }
+  }
+
+  releaseStage2Flash(fromHold = false) {
+    this.flashCharge.holding = false;
+    this.flashCharge.keyLocked = fromHold;
+    this.flashCharge.value = 0;
+    if (this.audio.stop) this.audio.stop('flashCharge');
+    const btn = document.getElementById('flashChargeBtn');
+    if (btn) btn.classList.remove('charging');
+    const fill = document.getElementById('flashChargeFill');
+    if (fill) fill.style.width = '0%';
+    this.triggerStage2Flash();
+  }
+
+  triggerStage2Flash() {
+    this.audio.init();
+    this.audio.play('cameraShutter');
+    this.flashCharge.whiteAlpha = 0.72;
+    this.honeTimer = 0.65;
+    this.flashAmmo.current = Math.max(0, this.flashAmmo.current - 1);
+    this.toggleState = 1 - this.toggleState;
+
+    // Light-Link Nodes: charge any node within 260px
+    for (const node of this.lightNodes) {
+      if (!node.lit && Math.abs(this.player.x - node.x) <= 260) {
+        node.lit = true;
+        this.audio.play('chime');
+      }
+    }
+
+    // 1. Power breaker with FLASH! when standing near it
+    if (!this.breaker.isOn && Math.abs(this.player.x - this.breaker.x) <= 280) {
+      this.breaker.isOn = true;
+      const bt = this.inspectPoints.find((p) => p.id === 'breaker_task');
+      if (bt) bt.completed = true;
+      this.audio.play('chime');
+      this.updateGoalHud();
+      return;
+    }
+    // 2. Fire FLASH! through aligned mirrors to power the solar panel!
+    if (this.breaker.isOn && !this.isPowerOn && !this.poweringUp && this.mirrors[0].state === this.mirrors[0].correctState && this.mirrors[1].state === this.mirrors[1].correctState) {
+      this.poweringUp = true;
+      this.audio.play('spark');
+      this.audio.play('chime');
+    }
+  }
+
   rotateMirror(mirror) {
     if (this.isPowerOn || this.poweringUp) return;
     mirror.state = (mirror.state + 1) % 3;
     this.audio.playMirrorClick();
 
-    // Check if both mirrors align correctly while breaker is ON!
+    // When both mirrors align correctly while breaker is ON, prompt player to fire FLASH!
     if (this.breaker.isOn && this.mirrors[0].state === this.mirrors[0].correctState && this.mirrors[1].state === this.mirrors[1].correctState) {
-      this.poweringUp = true;
-      this.audio.play('spark');
-      this.audio.play('chime');
+      const goalEl = document.getElementById('stageGoalText');
+      if (goalEl) goalEl.textContent = '鏡の向きが合った！ Fキーで FLASH! を撃ってソーラーパネルへ光を通せ！';
     }
   }
 
@@ -1151,6 +1312,33 @@ class Stage2Game {
     const targetLever = this.breaker.isOn ? 1 : 0;
     this.breaker.leverProgress += (targetLever - this.breaker.leverProgress) * Math.min(1, dt * 8);
 
+    // Update FLASH charge bar & prototype timers/stations
+    if (this.honeTimer > 0) this.honeTimer = Math.max(0, this.honeTimer - dt);
+    if (this.flashCharge) {
+      if (this.flashCharge.holding && !this.dialogue.active && !this.minigameActive && !this.isStageClear) {
+        this.flashCharge.value = Math.min(1, this.flashCharge.value + dt * 1.05);
+        const fill = document.getElementById('flashChargeFill');
+        if (fill) fill.style.width = `${this.flashCharge.value * 100}%`;
+        if (this.flashCharge.value >= 1) this.releaseStage2Flash(true);
+      }
+      if (this.flashCharge.whiteAlpha > 0) this.flashCharge.whiteAlpha = Math.max(0, this.flashCharge.whiteAlpha - dt * 2.2);
+    }
+    if (this.flashAmmo.emptyWarnTimer > 0) this.flashAmmo.emptyWarnTimer = Math.max(0, this.flashAmmo.emptyWarnTimer - dt);
+    if (this.reportFragments.toastTimer > 0) this.reportFragments.toastTimer = Math.max(0, this.reportFragments.toastTimer - dt);
+    for (const rs of this.rechargeStations) {
+      if (rs.cooldown > 0) rs.cooldown = Math.max(0, rs.cooldown - dt);
+      if (Math.abs(this.player.x - rs.x) <= rs.w * 0.55 && this.flashAmmo.current < this.flashAmmo.max && rs.cooldown <= 0) {
+        this.flashAmmo.current = this.flashAmmo.max;
+        rs.cooldown = 1.0;
+        this.audio.play('chime');
+      }
+    }
+    if (this.worldFragment && !this.worldFragment.collected && Math.abs(this.player.x - this.worldFragment.x) <= 75) {
+      this.worldFragment.collected = true;
+      this.audio.playClearFanfare();
+      this.collectReportFragment();
+    }
+
     // Solar panel charging once reflection hits target
     if (this.poweringUp && !this.isPowerOn) {
       this.solarTarget.charge = Math.min(1, this.solarTarget.charge + dt * 0.9);
@@ -1179,7 +1367,18 @@ class Stage2Game {
       if (this.keys.a) dir -= 1;
       this.player.isMoving = dir !== 0;
       if (dir) {
-        this.player.x += dir * this.player.speed;
+        const nextX = this.player.x + dir * this.player.speed;
+        let blockedByWall = false;
+        for (const w of this.toggleWalls) {
+          const isOn = (w.group === 'A' && this.toggleState === 0) || (w.group === 'B' && this.toggleState === 1);
+          if (!isOn) continue;
+          const halfP = 42;
+          if (nextX + halfP > w.x - w.w / 2 && nextX - halfP < w.x + w.w / 2) {
+            blockedByWall = true;
+            break;
+          }
+        }
+        if (!blockedByWall) this.player.x = nextX;
         this.player.facing = dir;
       }
     } else {
@@ -1284,13 +1483,11 @@ class Stage2Game {
     ctx.fillStyle = '#3d75b8';
     ctx.fillRect(0, this.stageOffsetY, this.width, this.floorY - this.stageOffsetY);
 
-    // Decorative pipes & severed cables from ../parts/
+    // Decorative pipes from ../parts/
     this.drawImg(this.assets.pipeYellow3, 460, this.stageOffsetY, 210, 895);
     this.drawImg(this.assets.pipeWhite, 1780, this.stageOffsetY, 240, 895);
     this.drawImg(this.assets.pipeBlack1, 2560, this.stageOffsetY, 120, 895);
     this.drawImg(this.assets.pipeYellow1, 3780, this.stageOffsetY, 56, 895);
-    this.drawImg(this.assets.cable1, 900, 310, 620, 44);
-    this.drawImg(this.assets.cable2, 2680, 390, 640, 48);
 
     // Wall details from ../parts/
     this.drawImg(this.assets.doorEntrance, 90, this.floorY - 634 * 0.92, 375 * 0.92, 634 * 0.92);
@@ -1333,10 +1530,270 @@ class Stage2Game {
 
     // 5. Darkness Mask + Head Light
     this.drawDarknessAndLights();
+    this.drawPrototypeGimmicks();
+    this.drawPrototypeHud();
 
     // 6. Prompts ("CHECK" / "CHECKED" / "鏡を回す")
     this.drawInspectPrompt();
     this.drawMirrorPrompt();
+  }
+
+  drawPrototypeGimmicks() {
+    const ctx = this.ctx;
+    const t = performance.now() * 0.004;
+
+    // 1. Recharge Stations
+    for (const rs of this.rechargeStations) {
+      const sx = rs.x - this.cameraX;
+      if (sx < -200 || sx > this.width + 200) continue;
+      const pulse = 0.65 + 0.35 * Math.sin(t * 1.4);
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.fillRect(sx - rs.w / 2, this.floorY - 22, rs.w, 22);
+      ctx.strokeRect(sx - rs.w / 2, this.floorY - 22, rs.w, 22);
+      const g = ctx.createLinearGradient(sx, this.floorY - 22, sx, this.floorY - 170);
+      g.addColorStop(0, `rgba(56, 189, 248, ${0.42 * pulse})`);
+      g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(sx - rs.w / 2 + 8, this.floorY - 170, rs.w - 16, 148);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = '900 18px "Hiragino Kaku Gothic ProN", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ 充電スポット', sx, this.floorY - 34);
+      ctx.restore();
+    }
+
+    // 2. Light-Link Nodes & Connecting Circuit Beam
+    if (this.lightNodes && this.lightNodes.length >= 2) {
+      const n0 = this.lightNodes[0], n1 = this.lightNodes[1];
+      const x0 = n0.x - this.cameraX, x1 = n1.x - this.cameraX;
+      ctx.save();
+      if (n0.lit && n1.lit) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 10;
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 24;
+        ctx.beginPath();
+        ctx.moveTo(x0, n0.y);
+        ctx.lineTo(x1, n1.y);
+        ctx.stroke();
+      } else {
+        ctx.setLineDash([10, 12]);
+        ctx.strokeStyle = 'rgba(226, 195, 64, 0.35)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x0, n0.y);
+        ctx.lineTo(x1, n1.y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      for (const n of this.lightNodes) {
+        const nx = n.x - this.cameraX;
+        if (nx < -100 || nx > this.width + 100) continue;
+        ctx.fillStyle = n.lit ? '#fef08a' : '#1e293b';
+        ctx.strokeStyle = '#e2c340';
+        ctx.lineWidth = 5;
+        ctx.shadowColor = n.lit ? '#facc15' : 'transparent';
+        ctx.shadowBlur = n.lit ? 26 : 0;
+        ctx.beginPath();
+        ctx.arc(nx, n.y, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = n.lit ? '#0f172a' : '#e2c340';
+        ctx.font = '900 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡', nx, n.y + 8);
+      }
+      ctx.restore();
+    }
+
+    // 3. Mechanical Light-Sensor Switch Boxes (OFF = dark / ON = glowing mint-green + dashed signal line)
+    if (this.switchBoxes) {
+      for (const sb of this.switchBoxes) {
+        const sx = sb.x - this.cameraX;
+        const tx = sb.targetX - this.cameraX;
+        if (sx < -200 || sx > this.width + 200) continue;
+        const isLit = this.toggleState === 1;
+        ctx.save();
+
+        const isNear = Math.abs(this.player.x - sb.x) <= 260;
+        if (isNear) {
+          ctx.save();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 7;
+          ctx.shadowColor = '#ffffff';
+          ctx.shadowBlur = 20;
+          ctx.strokeRect(sx - 58, sb.y - 66, 116, 132);
+          ctx.restore();
+        }
+        ctx.fillStyle = '#a89f91';
+        ctx.strokeStyle = isNear ? '#ffffff' : '#334155';
+        ctx.lineWidth = 4;
+        ctx.fillRect(sx - 54, sb.y - 62, 108, 124);
+        ctx.strokeRect(sx - 54, sb.y - 62, 108, 124);
+
+        ctx.fillStyle = isLit ? '#1e3a34' : '#1e293b';
+        ctx.strokeStyle = isLit ? '#6ee7b7' : '#475569';
+        ctx.lineWidth = isLit ? 5 : 3;
+        if (isLit) { ctx.shadowColor = '#6ee7b7'; ctx.shadowBlur = 22; }
+        ctx.beginPath();
+        ctx.roundRect(sx - 40, sb.y - 44, 80, 88, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = isLit ? '#f8fafc' : '#475569';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sx, sb.y - 12, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(sx - 30, sb.y + 18, 60, 18, 6);
+        ctx.fill();
+        ctx.fillStyle = isLit ? '#ef4444' : '#475569';
+        ctx.font = '900 11px "Impact", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isLit ? 'ON' : 'OFF', sx, sb.y + 31);
+        ctx.restore();
+      }
+    }
+
+    // 4. A/B FLASH Toggle Walls
+    for (const w of this.toggleWalls) {
+      const sx = w.x - this.cameraX;
+      if (sx < -150 || sx > this.width + 150) continue;
+      const isOn = (w.group === 'A' && this.toggleState === 0) || (w.group === 'B' && this.toggleState === 1);
+      const col = w.group === 'A' ? '#e2c340' : '#38bdf8';
+      const wallTop = 210;
+      const wallH = this.floorY - wallTop;
+      ctx.save();
+      if (isOn) {
+        ctx.fillStyle = w.group === 'A' ? 'rgba(226, 195, 64, 0.32)' : 'rgba(56, 189, 248, 0.32)';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 5;
+        ctx.fillRect(sx - w.w / 2, wallTop, w.w, wallH);
+        ctx.strokeRect(sx - w.w / 2, wallTop, w.w, wallH);
+        ctx.fillStyle = col;
+        ctx.font = '900 30px "Impact", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(w.group, sx, wallTop + wallH / 2);
+      } else {
+        ctx.setLineDash([12, 10]);
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.32;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx - w.w / 2, wallTop, w.w, wallH);
+        ctx.fillStyle = col;
+        ctx.font = '900 22px "Impact", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('OFF', sx, wallTop + wallH / 2);
+      }
+      ctx.restore();
+    }
+
+    // 4.5. FLASH Toggle Platforms (ON = solid glowing platform / OFF = dashed outline)
+    if (this.togglePlatforms) {
+      for (const p of this.togglePlatforms) {
+        const px = p.x - this.cameraX;
+        if (px < -300 || px > this.width + 300) continue;
+        const isOn = (p.group === 'A' && this.toggleState === 0) || (p.group === 'B' && this.toggleState === 1);
+        const col = p.group === 'A' ? '#e2c340' : '#38bdf8';
+        ctx.save();
+        if (isOn) {
+          ctx.fillStyle = 'rgba(226, 195, 64, 0.35)';
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 4;
+          ctx.fillRect(px - p.w / 2, p.y, p.w, p.h);
+          ctx.strokeRect(px - p.w / 2, p.y, p.w, p.h);
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '900 15px "Hiragino Kaku Gothic ProN", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`足場 ${p.group} (ON)`, px, p.y + 20);
+        } else {
+          ctx.setLineDash([10, 8]);
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(px - p.w / 2, p.y, p.w, p.h);
+        }
+        ctx.restore();
+      }
+    }
+
+    // 4. World Report Fragment (parts/houkokusho_kakera.png)
+    if (this.worldFragment && !this.worldFragment.collected) {
+      const fx = this.worldFragment.x - this.cameraX;
+      if (fx > -120 && fx < this.width + 120) {
+        const fy = this.floorY - 115 + Math.sin(t * 1.5) * 10;
+        ctx.save();
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 18;
+        if (this.kakeraImg && this.kakeraImg.complete && this.kakeraImg.naturalWidth > 0) {
+          const kh = 76;
+          const kw = kh * (this.kakeraImg.naturalWidth / this.kakeraImg.naturalHeight);
+          ctx.drawImage(this.kakeraImg, fx - kw / 2, fy - kh / 2, kw, kh);
+        } else {
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(fx - 20, fy - 26, 40, 52);
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  drawPrototypeHud() {
+    const ctx = this.ctx;
+    ctx.save();
+    if (this.flashCharge && this.flashCharge.whiteAlpha > 0) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${this.flashCharge.whiteAlpha})`;
+      ctx.fillRect(0, 0, this.width, this.height);
+    }
+
+    const x = this.width - 340, y = 152, w = 310, h = 50;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.strokeStyle = this.flashAmmo.emptyWarnTimer > 0 ? '#ef4444' : 'rgba(226, 195, 64, 0.65)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = '900 20px "Hiragino Kaku Gothic ProN", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText('FLASH残量:', x + 16, y + 32);
+    for (let i = 0; i < this.flashAmmo.max; i++) {
+      ctx.fillStyle = i < this.flashAmmo.current ? '#facc15' : '#334155';
+      ctx.fillText('⚡', x + 142 + i * 36, y + 32);
+    }
+
+    if (this.flashAmmo.emptyWarnTimer > 0) {
+      ctx.fillStyle = '#ef4444';
+      ctx.font = '900 22px "Hiragino Kaku Gothic ProN", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ 残量ゼロ！ 充電スポットへ戻ろう！', this.width / 2, 235);
+    }
+
+    if (this.reportFragments.toastTimer > 0) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = '#e2c340';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(this.width / 2 - 270, 215, 540, 52, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 22px "Hiragino Kaku Gothic ProN", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(this.reportFragments.toastText, this.width / 2, 249);
+    }
+    ctx.restore();
   }
 
   // Draws parts/breaker_box.png + 3 movable #e2c340 breaker levers (per user request!)
@@ -1552,15 +2009,28 @@ class Stage2Game {
   }
 
   drawPlayer() {
-    const img = this.walkSprites[this.anim.frame];
-    if (!img || !img.complete || !img.naturalWidth) return;
+    const baseImg = this.walkSprites[this.anim.frame];
+    if (!baseImg || !baseImg.complete || !baseImg.naturalWidth) return;
+    const hasHone = this.honeTimer > 0 && this.honeImg && this.honeImg.complete && this.honeImg.naturalWidth > 0;
+    const honeAlpha = hasHone ? Math.min(1, this.honeTimer / 0.25) : 0;
     const s = this.charScale;
-    const w = img.naturalWidth * s, h = img.naturalHeight * s;
-    const sx = this.player.x - this.cameraX;
+    const h = baseImg.naturalHeight * s;
+    const w = baseImg.naturalWidth * s;
+    const jitterX = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 10 : 0;
+    const jitterY = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 6 : 0;
+    const sx = this.player.x - this.cameraX + jitterX;
     this.ctx.save();
-    this.ctx.translate(sx, this.floorY);
+    this.ctx.translate(sx, this.floorY + jitterY);
     if (this.player.facing === -1) this.ctx.scale(-1, 1);
-    this.ctx.drawImage(img, -w / 2, -h + 4, w, h);
+    if (honeAlpha < 1) {
+      this.ctx.drawImage(baseImg, -w / 2, -h + 4, w, h);
+    }
+    if (hasHone && honeAlpha > 0) {
+      const hW = h * (this.honeImg.naturalWidth / this.honeImg.naturalHeight);
+      this.ctx.globalAlpha = honeAlpha;
+      this.ctx.drawImage(this.honeImg, -hW / 2, -h + 4, hW, h);
+      this.ctx.globalAlpha = 1;
+    }
     this.ctx.restore();
   }
 

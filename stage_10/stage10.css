@@ -40,10 +40,20 @@
 }
 
 .ending-text-en {
-  font-size: clamp(13px, 1.15vw, 18px);
-  font-weight: 600;
-  color: #475569;
-  margin-top: 8px;
+  display: none;
+  font-size: clamp(20px, 1.8vw, 28px);
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.55;
+  margin-top: 0;
+}
+
+body.lang-en .ending-text-jp {
+  display: none;
+}
+
+body.lang-en .ending-text-en {
+  display: block;
 }
 
 .ending-hint {

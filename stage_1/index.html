@@ -12,15 +12,18 @@
     <!-- 1920 x 1080 Native Resolution Canvas -->
     <canvas id="gameCanvas" width="1920" height="1080"></canvas>
 
-    <!-- Stage 1 Top Header UI Bar (header_1.png) -->
+    <!-- Stage 1 Top Header UI Bar (Unified header_2.png + FLASH Charge Bar) -->
     <div id="stageHeaderBar" class="stage-header-bar">
-      <img src="../parts/header_1.png" alt="Header UI" class="stage-header-img">
+      <img src="../parts/header_2.png" alt="Header UI" class="stage-header-img">
       <!-- Clickable hotspot for MENU button on header -->
       <button id="headerBtnMenu" class="header-hotspot-menu" title="メニューを開く"></button>
       <!-- Clickable hotspot for HELP button on header -->
       <button id="headerBtnHelp" class="header-hotspot-help" title="遊び方を見る"></button>
       <!-- Clickable hotspot for ITEM button on header -->
       <button id="headerBtnItem" class="header-hotspot-item" title="アイテム一覧を開く"></button>
+      <div id="flashChargeBtn" class="header-charge-track" title="長押しで力をためてFLASH! (Fキー)">
+        <div id="flashChargeFill" class="header-charge-fill"></div>
+      </div>
     </div>
 
     <!-- Objective HUD (Black 60% rectangle, top 15.2%, centered, instruction only) -->
@@ -117,6 +120,7 @@
           <button id="homeBtnStart" class="home-menu-btn is-primary">START</button>
           <button id="homeBtnHelp" class="home-menu-btn">遊び方</button>
           <button id="homeBtnStageSelect" class="home-menu-btn">ステージ選択</button>
+          <button id="homeBtnLang" class="home-menu-btn">LANGUAGE: 日本語</button>
         </div>
       </div>
     </div>
@@ -127,6 +131,18 @@
         <div class="stage-select-title">STAGE SELECT // ステージ選択</div>
         <div id="stageSelectGrid" class="stage-select-grid"></div>
         <button id="stageSelectClose" class="stage-select-close">戻る</button>
+      </div>
+    </div>
+
+    <!-- Zoomed Completed Report Overlay (houkokusho_zoom.png — close with E) -->
+    <div id="reportZoomOverlay" class="report-zoom-overlay">
+      <div class="report-zoom-card">
+        <img src="../parts/houkokusho_zoom.png" alt="報告書" class="report-zoom-bg" draggable="false">
+        <div class="report-zoom-content">
+          <div id="reportZoomTitle" class="report-zoom-title">報告書①</div>
+          <div id="reportZoomBody" class="report-zoom-body"></div>
+        </div>
+        <button id="reportZoomClose" type="button" class="report-zoom-hint">Eキー / クリックで閉じる</button>
       </div>
     </div>
 
@@ -202,5 +218,6 @@
   </div>
 
   <script src="game.js"></script>
+  <script src="responsive.js"></script>
 </body>
 </html>

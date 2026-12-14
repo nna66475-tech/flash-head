@@ -1,4 +1,5 @@
-﻿// FLASH HEAD - STAGE 10 [ENDING: Route A (Peaceful Slumber) & Route B (The Last Flash)]
+try { if (localStorage.getItem('flashHeadLang') === 'en') document.addEventListener('DOMContentLoaded', () => document.body.classList.add('lang-en')); } catch (e) {}
+// FLASH HEAD - STAGE 10 [ENDING: Route A (Peaceful Slumber) & Route B (The Last Flash)]
 const S1 = '../stage_1/';
 
 class EndingAudio {

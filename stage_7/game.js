@@ -1,3 +1,4 @@
+try { if (localStorage.getItem('flashHeadLang') === 'en') document.addEventListener('DOMContentLoaded', () => document.body.classList.add('lang-en')); } catch (e) {}
 // FLASH HEAD - STAGE 7 [非常隔離廊下: 黒い影からの逃走・加速パネル & FLASH撃退]
 const S1 = '../stage_1/';
 const PARTS = '../parts/';
@@ -19,7 +20,8 @@ class AudioController {
       dialogueNext: new Audio(S1 + 'SE/決定ボタンを押す2.mp3'),
       messageShow: new Audio(S1 + 'SE/メッセージ表示音1.mp3'),
       flashCharge: new Audio('../SE/nc94573_『キュイーン!!』(エネルギーが溜まっていく).mp3'),
-      cameraShutter: new Audio('../SE/カメラのシャッター3.mp3')
+      cameraShutter: new Audio('../SE/カメラのシャッター3.mp3'),
+      alarm: new Audio('../SE/警報が鳴る.mp3')
     };
     this.setSeVolume(this.seVolume);
   }
@@ -81,22 +83,7 @@ class AudioController {
     this.play('cameraShutter');
   }
   playAlarmBeeps() {
-    if (!this.enabled || !this.ctx) return;
-    try {
-      const now = this.ctx.currentTime;
-      [0, 0.42].forEach((d) => {
-        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(520, now + d);
-        osc.frequency.linearRampToValueAtTime(480, now + d + 0.28);
-        gain.gain.setValueAtTime(0.001, now + d);
-        gain.gain.linearRampToValueAtTime(0.22 * this.seVolume, now + d + 0.02);
-        gain.gain.setValueAtTime(0.22 * this.seVolume, now + d + 0.24);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + d + 0.30);
-        osc.connect(gain); gain.connect(this.ctx.destination);
-        osc.start(now + d); osc.stop(now + d + 0.32);
-      });
-    } catch (e) {}
+    this.play('alarm');
   }
   playClearFanfare() {
     if (!this.enabled || !this.ctx) return;
@@ -178,6 +165,8 @@ class Stage7Game {
     this.player = { x: 680, baseSpeed: 7.2, boostTimer: 0, facing: 1, isMoving: false, wasMoving: false, bulbWorldX: 0, bulbWorldY: 0, glowPulse: 0 };
     this.anim = { fps: 10, timer: 0, frame: 0 };
     this.cameraX = 0;
+    this.honeImg = this.loadImage('../hone.png');
+    this.honeTimer = 0;
 
     this.flashCharge = { holding: false, keyLocked: false, value: 0, lastSound: 0, visionAlpha: 0, whiteAlpha: 0, textTimer: 0, shake: 0 };
 
@@ -186,7 +175,8 @@ class Stage7Game {
       active: false,
       visible: true,
       x: 120,
-      speed: 425,
+      speed: 510,
+      flashCount: 0,
       enraged: false,
       startDelay: 0,
       stunTimer: 0,
@@ -200,12 +190,43 @@ class Stage7Game {
     this.exit = { x: 6260, width: 488 * this.exitScale, height: 805 * this.exitScale, shutterProgress: 0, wasNear: false };
     this.isStageClear = false;
     this.stageReady = false;
-    // Cinematic opening camera: full view -> tap anywhere -> slow ease zoom-in -> hold -> slow zoom-out -> Flash reacts!
+    // Cinematic opening camera: full view -> 4s later slow ease zoom-in -> hold -> slow zoom-out -> Flash reacts!
     this.introCam = { phase: 'wait', timer: 0, zoom: 1.0, focusX: 960, focusY: 540 };
+    this.introAutoZoomTimer = null;
+    this.introAlarmTimer = null;
+  }
+
+  hideSkipBtn() {
+    const btn = document.getElementById('stage7SkipBtn');
+    if (btn) btn.style.display = 'none';
+  }
+
+  skipIntroToChase() {
+    if (this.introAutoZoomTimer) { clearTimeout(this.introAutoZoomTimer); this.introAutoZoomTimer = null; }
+    if (this.introAlarmTimer) { clearTimeout(this.introAlarmTimer); this.introAlarmTimer = null; }
+    this.stopTypewriter();
+    this.dialogue.active = false;
+    const dc = document.getElementById('dialogueContainer');
+    if (dc) dc.classList.add('hidden');
+    const ov = document.getElementById('stageTitleOverlay');
+    if (ov) ov.classList.remove('show');
+    this.introCam = { phase: 'done', timer: 0, zoom: 1.0, focusX: 960, focusY: 540 };
+    this.alarmFlashTimer = 0;
+    this.stageReady = true;
+    this.shadow.active = true;
+    this.hideSkipBtn();
+    this.audio.init();
   }
 
   startStage() {
     const overlay = document.getElementById('stageTitleOverlay');
+    const skipBtn = document.getElementById('stage7SkipBtn');
+    const hasDiedBefore = (() => { try { return localStorage.getItem('flashHeadStage7Died') === '1'; } catch (e) { return false; } })();
+    if (skipBtn) {
+      skipBtn.style.display = hasDiedBefore ? 'block' : 'none';
+      skipBtn.onclick = (e) => { e.stopPropagation(); this.skipIntroToChase(); };
+    }
+
     this.audio.play('title');
     if (overlay) overlay.classList.add('show');
 
@@ -215,8 +236,14 @@ class Stage7Game {
       skipped = true;
       if (overlay) overlay.classList.remove('show');
       setTimeout(() => {
-        // Show full scene first and wait for a tap/key so nothing happens abruptly!
+        if (this.introCam.phase === 'done') return;
         this.introCam = { phase: 'ready_tap', timer: 0, zoom: 1.0, focusX: 960, focusY: 540 };
+        // Auto close-up 1 second after title card disappears
+        this.introAutoZoomTimer = setTimeout(() => {
+          if (this.introCam.phase === 'ready_tap') {
+            this.introCam = { phase: 'zoom_in', timer: 1.1, zoom: 1.0, focusX: 960, focusY: 540 };
+          }
+        }, 1000);
       }, 250);
     };
 
@@ -258,10 +285,12 @@ class Stage7Game {
     const btn = document.getElementById('flashChargeBtn'); if (btn) btn.classList.remove('charging');
     const f = document.getElementById('flashChargeFill'); if (f) f.style.width = '0%';
     this.audio.playFlashBurst();
+    this.honeTimer = 0.65;
     // Blind & flinch the black liquid wave with FLASH glare (then it gets enraged!)
     if (this.shadow.active) {
-      this.shadow.x = Math.max(-220, this.shadow.x - 340);
-      this.shadow.stunTimer = 2.4;
+      this.shadow.flashCount++;
+      this.shadow.x = Math.max(-220, this.shadow.x - 210);
+      this.shadow.stunTimer = Math.max(0.7, 2.2 - this.shadow.flashCount * 0.6);
       this.shadow.enraged = true;
     }
   }
@@ -497,13 +526,15 @@ class Stage7Game {
           // 2 red warning flashes + BEEP BEEP alarm!
           this.alarmFlashTimer = 0.85;
           this.audio.playAlarmBeeps();
-          setTimeout(() => {
+          this.introAlarmTimer = setTimeout(() => {
+            if (this.shadow.active) return;
             this.startDialogue([
               { speaker: 'WARNING', text: '『<ruby>恐怖<rt>きょうふ</rt></ruby>を<ruby>感知<rt>かんち</rt></ruby>　<ruby>恐怖<rt>きょうふ</rt></ruby>を<ruby>感知<rt>かんち</rt></ruby>』', en: '"FEAR DETECTED. FEAR DETECTED."', tachie: 'aseri', box: 'warning' },
               { speaker: 'WARNING', text: '『<ruby>従業員<rt>じゅうぎょういん</rt></ruby>は<ruby>速<rt>すみ</rt></ruby>やかに<ruby>避難<rt>ひなん</rt></ruby>せよ』', en: '"ALL PERSONNEL EVACUATE IMMEDIATELY."', tachie: 'aseri', box: 'warning' },
               { text: '<ruby>逃<rt>に</rt></ruby>げるぞ！！【FLASH】でひるませながら<ruby>右端<rt>みぎはし</rt></ruby>の<ruby>出口<rt>でぐち</rt></ruby>へ<ruby>走<rt>はし</rt></ruby>るんだ！！', en: 'Run!! Blind it with [FLASH] and sprint for the right exit!!', tachie: 'ikari1' }
             ], () => {
               this.shadow.active = true;
+              this.hideSkipBtn();
             });
           }, 880);
         });
@@ -520,6 +551,7 @@ class Stage7Game {
       if (fc.value >= 1) this.releaseFlash(true);
     }
     if (fc.visionAlpha > 0) fc.visionAlpha = Math.max(0, fc.visionAlpha - dt * 0.35);
+    if (this.honeTimer > 0) this.honeTimer = Math.max(0, this.honeTimer - dt);
     if (fc.whiteAlpha > 0) fc.whiteAlpha = Math.max(0, fc.whiteAlpha - dt * 2.2);
     if (fc.textTimer > 0) fc.textTimer = Math.max(0, fc.textTimer - dt);
     if (fc.shake > 0) fc.shake = Math.max(0, fc.shake - dt * 45);
@@ -543,7 +575,7 @@ class Stage7Game {
         } else if (this.shadow.stunTimer > 0) {
           this.shadow.stunTimer = Math.max(0, this.shadow.stunTimer - dt);
         } else {
-          const curShadowSpeed = this.shadow.enraged ? 520 : this.shadow.speed;
+          const curShadowSpeed = this.shadow.speed + this.shadow.flashCount * 165;
           this.shadow.x += curShadowSpeed * dt;
         }
         const dist = this.player.x - this.shadow.x;
@@ -555,6 +587,7 @@ class Stage7Game {
         }
         if (dist <= 68) {
           this.caught = true;
+          try { localStorage.setItem('flashHeadStage7Died', '1'); } catch (e) {}
           this.flashCharge.shake = 26;
           this.audio.play('spark');
           return;
@@ -824,16 +857,26 @@ class Stage7Game {
   }
 
   drawPlayer() {
-    const img = this.walkSprites[this.anim.frame];
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const s = this.charScale, w = img.naturalWidth * s, h = img.naturalHeight * s, sx = this.player.x - this.cameraX;
+    const baseImg = this.walkSprites[this.anim.frame];
+    if (!baseImg || !baseImg.complete || !baseImg.naturalWidth) return;
+    const hasHone = this.honeTimer > 0 && this.honeImg && this.honeImg.complete && this.honeImg.naturalWidth > 0;
+    const honeAlpha = hasHone ? Math.min(1, this.honeTimer / 0.25) : 0;
+    const s = this.charScale, h = baseImg.naturalHeight * s, w = baseImg.naturalWidth * s;
+    const jitterX = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 10 : 0;
+    const jitterY = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 6 : 0;
+    const sx = this.player.x - this.cameraX + jitterX;
     this.ctx.save();
-    if (this.player.boostTimer > 0) {
-      this.ctx.shadowColor = '#facc15'; this.ctx.shadowBlur = 24;
-    }
-    this.ctx.translate(sx, this.floorY);
+    this.ctx.translate(sx, this.floorY + jitterY);
     if (this.player.facing === -1) this.ctx.scale(-1, 1);
-    this.ctx.drawImage(img, -w / 2, -h + 4, w, h);
+    if (honeAlpha < 1) {
+      this.ctx.drawImage(baseImg, -w / 2, -h + 4, w, h);
+    }
+    if (hasHone && honeAlpha > 0) {
+      const hW = h * (this.honeImg.naturalWidth / this.honeImg.naturalHeight);
+      this.ctx.globalAlpha = honeAlpha;
+      this.ctx.drawImage(this.honeImg, -hW / 2, -h + 4, hW, h);
+      this.ctx.globalAlpha = 1;
+    }
     this.ctx.restore();
   }
 

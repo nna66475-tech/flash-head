@@ -1,3 +1,4 @@
+try { if (localStorage.getItem('flashHeadLang') === 'en') document.addEventListener('DOMContentLoaded', () => document.body.classList.add('lang-en')); } catch (e) {}
 // FLASH HEAD - STAGE 3 [視覚野: 力をためてFLASH・瞬間視認と惨劇の残像]
 // Built exclusively by composing user-created assets from ../parts/ + shared UI from ../stage_1/
 const S1 = '../stage_1/';
@@ -265,6 +266,8 @@ class Stage3Game {
     this.player = { x: 260, speed: 6.5, facing: 1, isMoving: false, wasMoving: false, bulbWorldX: 0, bulbWorldY: 0, glowPulse: 0 };
     this.anim = { fps: 9, timer: 0, frame: 0 };
     this.cameraX = 0;
+    this.honeImg = this.loadImage('../hone.png');
+    this.honeTimer = 0;
 
     // Stage 3 Core Mechanic: Hold-to-Charge FLASH -> Momentary Full Vision & Afterimage
     this.flashCharge = {
@@ -318,11 +321,11 @@ class Stage3Game {
         x: 3714,
         y: 635,
         radius: 280,
-        name: '割れた水槽（惨劇の跡）',
+        name: '割れた水槽',
         taskType: 'bubble',
         completed: false,
-        text: '<ruby>水槽<rt>すいそう</rt></ruby>が<ruby>砕<rt>くだ</rt></ruby>け、<ruby>仲間<rt>なかま</rt></ruby>たちが<ruby>倒<rt>たお</rt></ruby>れた<ruby>痕跡<rt>こんせき</rt></ruby>が<ruby>残<rt>のこ</rt></ruby>っている……。<ruby>実験<rt>じっけん</rt></ruby>の<ruby>失敗<rt>しっぱい</rt></ruby>ではなく、この<ruby>場所<rt>ばしょ</rt></ruby>そのものが<ruby>壊<rt>こわ</rt></ruby>れかけているのか……？',
-        en: 'Shattered glass and traces of fallen colleagues... Was this not a failed experiment, but the collapse of this entire world itself...?',
+        text: '<ruby>水槽<rt>すいそう</rt></ruby>がバラバラだ……。なんだか、この<ruby>研究所<rt>けんきゅうじょ</rt></ruby>ぜんたいが<ruby>壊<rt>こわ</rt></ruby>れかけてるみたいだな……？',
+        en: 'The tank is shattered... Feels like this whole lab is starting to fall apart...',
         tachie: 'kanasi'
       },
       {
@@ -330,11 +333,11 @@ class Stage3Game {
         x: 5610,
         y: 585,
         radius: 240,
-        name: '第3区画メインブレーカー',
+        name: 'ブレーカー',
         taskType: 'distill',
         completed: false,
-        text: '<ruby>予備<rt>よび</rt></ruby>ブレーカーを<ruby>復旧<rt>ふっきゅう</rt></ruby>した！<ruby>照明<rt>しょうめい</rt></ruby>が<ruby>戻<rt>もど</rt></ruby>り、<ruby>出口<rt>でぐち</rt></ruby>のロックも<ruby>解除<rt>かいじょ</rt></ruby>されたぞ！',
-        en: 'Auxiliary breaker restored! The lights are back and the exit lock is released!',
+        text: 'よし、<ruby>電気<rt>でんき</rt></ruby>ついたぞ！ <ruby>明<rt>あか</rt></ruby>るくなって<ruby>出口<rt>でぐち</rt></ruby>も<ruby>開<rt>あ</rt></ruby>いたな！',
+        en: 'Alright, power is back! The lights are on and the exit is open!',
         tachie: 'niyari'
       }
     ];
@@ -434,6 +437,7 @@ class Stage3Game {
     if (fill) fill.style.width = '0%';
 
     this.audio.playFlashBurst();
+    this.honeTimer = 0.65;
 
     if (!fc.firstUsed) {
       fc.firstUsed = true;
@@ -445,6 +449,20 @@ class Stage3Game {
           ]);
         }
       }, 650);
+    }
+
+    // Power breaker with FLASH! when standing near it
+    if (this.breaker && !this.breaker.isOn && Math.abs(this.player.x - this.breaker.x) <= 280) {
+      this.breaker.isOn = true;
+      this.isPowerOn = true;
+      if (this.memo) this.memo.visible = true;
+      const bt = this.inspectPoints.find((p) => p.id === 'visual_breaker');
+      if (bt) bt.completed = true;
+      this.audio.play('chime');
+      this.updateGoalHud();
+      if (bt) {
+        this.startDialogue([{ speaker: 'フラッシュ', text: bt.text, en: bt.en, tachie: bt.tachie || 'tujou', box: 'info' }]);
+      }
     }
   }
 
@@ -1010,6 +1028,7 @@ class Stage3Game {
       if (fc.value >= 1) this.releaseFlash(true);
     }
     if (fc.visionAlpha > 0) fc.visionAlpha = Math.max(0, fc.visionAlpha - dt * 0.27); // ~3.7s lingering afterimage
+    if (this.honeTimer > 0) this.honeTimer = Math.max(0, this.honeTimer - dt);
     if (fc.whiteAlpha > 0) fc.whiteAlpha = Math.max(0, fc.whiteAlpha - dt * 2.2);
     if (fc.textTimer > 0) fc.textTimer = Math.max(0, fc.textTimer - dt);
     if (fc.shake > 0) fc.shake = Math.max(0, fc.shake - dt * 45);
@@ -1399,13 +1418,26 @@ class Stage3Game {
   }
 
   drawPlayer() {
-    const img = this.walkSprites[this.anim.frame];
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const s = this.charScale, w = img.naturalWidth * s, h = img.naturalHeight * s, sx = this.player.x - this.cameraX;
+    const baseImg = this.walkSprites[this.anim.frame];
+    if (!baseImg || !baseImg.complete || !baseImg.naturalWidth) return;
+    const hasHone = this.honeTimer > 0 && this.honeImg && this.honeImg.complete && this.honeImg.naturalWidth > 0;
+    const honeAlpha = hasHone ? Math.min(1, this.honeTimer / 0.25) : 0;
+    const s = this.charScale, h = baseImg.naturalHeight * s, w = baseImg.naturalWidth * s;
+    const jitterX = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 10 : 0;
+    const jitterY = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 6 : 0;
+    const sx = this.player.x - this.cameraX + jitterX;
     this.ctx.save();
-    this.ctx.translate(sx, this.floorY);
+    this.ctx.translate(sx, this.floorY + jitterY);
     if (this.player.facing === -1) this.ctx.scale(-1, 1);
-    this.ctx.drawImage(img, -w / 2, -h + 4, w, h);
+    if (honeAlpha < 1) {
+      this.ctx.drawImage(baseImg, -w / 2, -h + 4, w, h);
+    }
+    if (hasHone && honeAlpha > 0) {
+      const hW = h * (this.honeImg.naturalWidth / this.honeImg.naturalHeight);
+      this.ctx.globalAlpha = honeAlpha;
+      this.ctx.drawImage(this.honeImg, -hW / 2, -h + 4, hW, h);
+      this.ctx.globalAlpha = 1;
+    }
     this.ctx.restore();
   }
 

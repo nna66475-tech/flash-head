@@ -1,3 +1,4 @@
+try { if (localStorage.getItem('flashHeadLang') === 'en') document.addEventListener('DOMContentLoaded', () => document.body.classList.add('lang-en')); } catch (e) {}
 // FLASH HEAD - STAGE 6 [資料保管区画: UVブラックライト・ミラーボール & 家族の写真]
 // Built exclusively by composing user-created assets from ../parts/ + shared UI from ../stage_1/
 const S1 = '../stage_1/';
@@ -190,6 +191,8 @@ class Stage6Game {
     this.player = { x: 260, speed: 6.5, facing: 1, isMoving: false, wasMoving: false, bulbWorldX: 0, bulbWorldY: 0, glowPulse: 0 };
     this.anim = { fps: 9, timer: 0, frame: 0 };
     this.cameraX = 0;
+    this.honeImg = this.loadImage('../hone.png');
+    this.honeTimer = 0;
 
     this.flashCharge = { holding: false, keyLocked: false, value: 0, lastSound: 0, visionAlpha: 0, whiteAlpha: 0, textTimer: 0, shake: 0 };
     this.uvActive = false;
@@ -213,11 +216,11 @@ class Stage6Game {
         x: 1000,
         y: 620,
         radius: 260,
-        name: 'UVブラックライト装置',
+        name: 'UVライト装置',
         taskType: 'bubble',
         completed: false,
-        text: 'UVライトが<ruby>点灯<rt>てんとう</rt></ruby>した！<ruby>壁<rt>かべ</rt></ruby>に<ruby>隠<rt>かく</rt></ruby>れていた<ruby>文字<rt>もじ</rt></ruby>が<ruby>浮<rt>う</rt></ruby>かび<ruby>上<rt>あ</rt></ruby>がっている……',
-        en: 'The UV blacklight turned on! Hidden writing is glowing on the wall...',
+        text: 'おっ、<ruby>紫<rt>むらさき</rt></ruby>の<ruby>光<rt>ひかり</rt></ruby>がついたぞ！ <ruby>壁<rt>かべ</rt></ruby>になにか<ruby>文字<rt>もじ</rt></ruby>が<ruby>浮<rt>う</rt></ruby>かんでるな……？',
+        en: 'Ooh, a purple light turned on! Something is glowing on the wall...?',
         tachie: 'komari'
       },
       {
@@ -225,11 +228,11 @@ class Stage6Game {
         x: 2740,
         y: 620,
         radius: 250,
-        name: '資料保管端末',
+        name: 'ロック端末',
         taskType: 'signal',
         completed: false,
-        text: '<ruby>保管庫<rt>ほかんこ</rt></ruby>のロックを<ruby>解除<rt>かいじょ</rt></ruby>した！<ruby>奥<rt>おく</rt></ruby>のブレーカーを<ruby>復旧<rt>ふっきゅう</rt></ruby>しよう！',
-        en: 'Archive lock released! Let us restore the breaker further ahead!',
+        text: 'よし、ロック<ruby>解除<rt>かいじょ</rt></ruby>！ <ruby>奥<rt>おく</rt></ruby>のブレーカーも<ruby>点<rt>つ</rt></ruby>けにいこう！',
+        en: 'Lock released! Let us go power up the breaker ahead!',
         tachie: 'tujou'
       },
       {
@@ -237,11 +240,11 @@ class Stage6Game {
         x: 4680,
         y: 585,
         radius: 240,
-        name: '第6区画メインブレーカー',
+        name: 'ブレーカー',
         taskType: 'distill',
         completed: false,
-        text: 'ブレーカーが<ruby>復旧<rt>ふっきゅう</rt></ruby>した！<ruby>照明<rt>しょうめい</rt></ruby>が<ruby>点<rt>つ</rt></ruby>いたぞ！……おや、<ruby>床<rt>ゆか</rt></ruby>に<ruby>写真<rt>しゃしん</rt></ruby>が？',
-        en: 'Breaker restored! The lights are back on! ...Wait, is that a photograph on the floor?',
+        text: '<ruby>電気<rt>でんき</rt></ruby>がついたぞ！ ……おや、<ruby>床<rt>ゆか</rt></ruby>に<ruby>写真<rt>しゃしん</rt></ruby>が<ruby>落<rt>お</rt></ruby>ちてるな？',
+        en: 'The lights are back on! ...Wait, is that a photo on the floor?',
         tachie: 'komari'
       }
     ];
@@ -334,6 +337,21 @@ class Stage6Game {
     const btn = document.getElementById('flashChargeBtn'); if (btn) btn.classList.remove('charging');
     const f = document.getElementById('flashChargeFill'); if (f) f.style.width = '0%';
     this.audio.playFlashBurst();
+    this.honeTimer = 0.65;
+
+    // Power breaker with FLASH! when standing near it
+    if (this.breaker && !this.breaker.isOn && Math.abs(this.player.x - this.breaker.x) <= 280) {
+      this.breaker.isOn = true;
+      this.isPowerOn = true;
+      if (this.photo) this.photo.visible = true;
+      const bt = this.inspectPoints.find((p) => p.id === 'archive_breaker');
+      if (bt) bt.completed = true;
+      this.audio.play('chime');
+      this.updateGoalHud();
+      if (bt) {
+        this.startDialogue([{ speaker: 'フラッシュ', text: bt.text, en: bt.en, tachie: bt.tachie || 'tujou', box: 'info' }]);
+      }
+    }
   }
 
   // ===================== Dialogue & Typewriter =====================
@@ -895,6 +913,7 @@ class Stage6Game {
       if (fc.value >= 1) this.releaseFlash(true);
     }
     if (fc.visionAlpha > 0) fc.visionAlpha = Math.max(0, fc.visionAlpha - dt * 0.35);
+    if (this.honeTimer > 0) this.honeTimer = Math.max(0, this.honeTimer - dt);
     if (fc.whiteAlpha > 0) fc.whiteAlpha = Math.max(0, fc.whiteAlpha - dt * 2.2);
     if (fc.textTimer > 0) fc.textTimer = Math.max(0, fc.textTimer - dt);
     if (fc.shake > 0) fc.shake = Math.max(0, fc.shake - dt * 45);
@@ -1184,13 +1203,26 @@ class Stage6Game {
   }
 
   drawPlayer() {
-    const img = this.walkSprites[this.anim.frame];
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const s = this.charScale, w = img.naturalWidth * s, h = img.naturalHeight * s, sx = this.player.x - this.cameraX;
+    const baseImg = this.walkSprites[this.anim.frame];
+    if (!baseImg || !baseImg.complete || !baseImg.naturalWidth) return;
+    const hasHone = this.honeTimer > 0 && this.honeImg && this.honeImg.complete && this.honeImg.naturalWidth > 0;
+    const honeAlpha = hasHone ? Math.min(1, this.honeTimer / 0.25) : 0;
+    const s = this.charScale, h = baseImg.naturalHeight * s, w = baseImg.naturalWidth * s;
+    const jitterX = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 10 : 0;
+    const jitterY = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 6 : 0;
+    const sx = this.player.x - this.cameraX + jitterX;
     this.ctx.save();
-    this.ctx.translate(sx, this.floorY);
+    this.ctx.translate(sx, this.floorY + jitterY);
     if (this.player.facing === -1) this.ctx.scale(-1, 1);
-    this.ctx.drawImage(img, -w / 2, -h + 4, w, h);
+    if (honeAlpha < 1) {
+      this.ctx.drawImage(baseImg, -w / 2, -h + 4, w, h);
+    }
+    if (hasHone && honeAlpha > 0) {
+      const hW = h * (this.honeImg.naturalWidth / this.honeImg.naturalHeight);
+      this.ctx.globalAlpha = honeAlpha;
+      this.ctx.drawImage(this.honeImg, -hW / 2, -h + 4, hW, h);
+      this.ctx.globalAlpha = 1;
+    }
     this.ctx.restore();
   }
 

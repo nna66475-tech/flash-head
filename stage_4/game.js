@@ -1,3 +1,4 @@
+try { if (localStorage.getItem('flashHeadLang') === 'en') document.addEventListener('DOMContentLoaded', () => document.body.classList.add('lang-en')); } catch (e) {}
 // FLASH HEAD - STAGE 4 [音響実験区画: リズム・聴力検査タスク & 遠くから反響する声]
 // Built exclusively by composing user-created assets from ../parts/ + shared UI from ../stage_1/
 const S1 = '../stage_1/';
@@ -261,6 +262,8 @@ class Stage4Game {
     this.player = { x: 260, speed: 6.5, facing: 1, isMoving: false, wasMoving: false, bulbWorldX: 0, bulbWorldY: 0, glowPulse: 0 };
     this.anim = { fps: 9, timer: 0, frame: 0 };
     this.cameraX = 0;
+    this.honeImg = this.loadImage('../hone.png');
+    this.honeTimer = 0;
 
     // Shared Stage 3+ Hold-to-Charge FLASH
     this.flashCharge = { holding: false, keyLocked: false, value: 0, lastSound: 0, visionAlpha: 0, whiteAlpha: 0, textTimer: 0, shake: 0 };
@@ -294,11 +297,11 @@ class Stage4Game {
         x: 1468,
         y: 620,
         radius: 250,
-        name: '音響パルス検査機',
+        name: '音の検査マシン',
         taskType: 'hearing',
         completed: false,
-        text: '<ruby>音響<rt>おんきょう</rt></ruby>パルスの<ruby>調整<rt>ちょうせい</rt></ruby>が<ruby>完了<rt>かんりょう</rt></ruby>した！……しかし、さっきの「おじいちゃん」という<ruby>声<rt>こえ</rt></ruby>は<ruby>一体<rt>いったい</rt></ruby>どこから<ruby>混線<rt>こんせん</rt></ruby>しているのだ……？',
-        en: 'Acoustic pulse calibration complete! ...Yet where on earth is that muffled voice calling "Grandpa" bleeding in from...?',
+        text: 'よし、ばっちり<ruby>合<rt>あ</rt></ruby>ったぞ！ ……でも、さっきの「おじいちゃん」って<ruby>声<rt>こえ</rt></ruby>、どこから<ruby>聞<rt>き</rt></ruby>こえたんだ……？',
+        en: 'Nice, nailed the timing! ...Wait, where did that voice calling "Grandpa" come from...?',
         tachie: 'komari'
       },
       {
@@ -306,11 +309,11 @@ class Stage4Game {
         x: 3630,
         y: 620,
         radius: 260,
-        name: '音響解析サーバー',
+        name: '音の機械',
         taskType: 'signal',
         completed: false,
-        text: '<ruby>周波数<rt>しゅうはすう</rt></ruby>の<ruby>乱<rt>みだ</rt></ruby>れを<ruby>補正<rt>ほせい</rt></ruby>した！<ruby>外部<rt>がいぶ</rt></ruby>からの<ruby>強<rt>つよ</rt></ruby>い<ruby>振動<rt>しんどう</rt></ruby>とサイレンのような<ruby>音<rt>おと</rt></ruby>が<ruby>記録<rt>きろく</rt></ruby>されている……。<ruby>研究所<rt>けんきゅうじょ</rt></ruby>の<ruby>外<rt>そと</rt></ruby>で<ruby>何<rt>なに</rt></ruby>か<ruby>起<rt>お</rt></ruby>きているのか？',
-        en: 'Frequency drift corrected! Strong external vibrations and a distant siren are recorded... Is something happening outside the lab?',
+        text: '<ruby>直<rt>なお</rt></ruby>ったぞ！ ……あれ？ サイレンみたいな<ruby>音<rt>おと</rt></ruby>が<ruby>入<rt>はい</rt></ruby>ってるな。<ruby>外<rt>そと</rt></ruby>でなにかあったのか？',
+        en: 'Fixed it! ...Huh? There is a siren-like sound recorded. Did something happen outside?',
         tachie: 'ikari2'
       },
       {
@@ -433,6 +436,21 @@ class Stage4Game {
     if (btn) btn.classList.remove('charging');
     if (fill) fill.style.width = '0%';
     this.audio.playFlashBurst();
+    this.honeTimer = 0.65;
+
+    // Power breaker with FLASH! when standing near it
+    if (this.breaker && !this.breaker.isOn && Math.abs(this.player.x - this.breaker.x) <= 280) {
+      this.breaker.isOn = true;
+      this.isPowerOn = true;
+      if (this.audioLog) this.audioLog.visible = true;
+      const bt = this.inspectPoints.find((p) => p.id === 'acoustic_breaker');
+      if (bt) bt.completed = true;
+      this.audio.play('chime');
+      this.updateGoalHud();
+      if (bt) {
+        this.startDialogue([{ speaker: 'フラッシュ', text: bt.text, en: bt.en, tachie: bt.tachie || 'tujou', box: 'info' }]);
+      }
+    }
   }
 
   // ===================== Dialogue & Typewriter =====================
@@ -979,6 +997,7 @@ class Stage4Game {
       if (fc.value >= 1) this.releaseFlash(true);
     }
     if (fc.visionAlpha > 0) fc.visionAlpha = Math.max(0, fc.visionAlpha - dt * 0.35);
+    if (this.honeTimer > 0) this.honeTimer = Math.max(0, this.honeTimer - dt);
     if (fc.whiteAlpha > 0) fc.whiteAlpha = Math.max(0, fc.whiteAlpha - dt * 2.2);
     if (fc.textTimer > 0) fc.textTimer = Math.max(0, fc.textTimer - dt);
     if (fc.shake > 0) fc.shake = Math.max(0, fc.shake - dt * 45);
@@ -1242,13 +1261,26 @@ class Stage4Game {
   }
 
   drawPlayer() {
-    const img = this.walkSprites[this.anim.frame];
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const s = this.charScale, w = img.naturalWidth * s, h = img.naturalHeight * s, sx = this.player.x - this.cameraX;
+    const baseImg = this.walkSprites[this.anim.frame];
+    if (!baseImg || !baseImg.complete || !baseImg.naturalWidth) return;
+    const hasHone = this.honeTimer > 0 && this.honeImg && this.honeImg.complete && this.honeImg.naturalWidth > 0;
+    const honeAlpha = hasHone ? Math.min(1, this.honeTimer / 0.25) : 0;
+    const s = this.charScale, h = baseImg.naturalHeight * s, w = baseImg.naturalWidth * s;
+    const jitterX = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 10 : 0;
+    const jitterY = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 6 : 0;
+    const sx = this.player.x - this.cameraX + jitterX;
     this.ctx.save();
-    this.ctx.translate(sx, this.floorY);
+    this.ctx.translate(sx, this.floorY + jitterY);
     if (this.player.facing === -1) this.ctx.scale(-1, 1);
-    this.ctx.drawImage(img, -w / 2, -h + 4, w, h);
+    if (honeAlpha < 1) {
+      this.ctx.drawImage(baseImg, -w / 2, -h + 4, w, h);
+    }
+    if (hasHone && honeAlpha > 0) {
+      const hW = h * (this.honeImg.naturalWidth / this.honeImg.naturalHeight);
+      this.ctx.globalAlpha = honeAlpha;
+      this.ctx.drawImage(this.honeImg, -hW / 2, -h + 4, hW, h);
+      this.ctx.globalAlpha = 1;
+    }
     this.ctx.restore();
   }
 

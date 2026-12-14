@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
@@ -85,6 +85,9 @@
       <img src="../parts/stage7_title.png" alt="STAGE 7" class="stage-title-img">
     </div>
 
+    <!-- Skip Intro Button (shown only after dying once in Stage 7) -->
+    <button id="stage7SkipBtn" type="button" style="display:none;position:absolute;right:3%;bottom:4%;z-index:175;padding:10px 24px;font-size:clamp(14px,1.2vw,20px);font-weight:900;color:#fff;background:rgba(15,23,42,0.88);border:3px solid #e2c340;border-radius:10px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.6);letter-spacing:2px;">スキップ ⏭</button>
+
     <!-- Dialogue -->
     <div id="dialogueContainer" class="dialogue-container hidden">
       <div class="tachie-wrapper"><img id="tachieImg" class="tachie-img" src="" alt="立ち絵"></div>
@@ -110,5 +113,6 @@
   </div>
 
   <script src="game.js"></script>
+  <script src="../stage_1/responsive.js"></script>
 </body>
 </html>

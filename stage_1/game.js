@@ -578,8 +578,8 @@ class Game {
         taskTitle: 'TASK // BUBBLE SHIFT',
         taskDesc: '▲▼ボタンで泡を反対側（上⇔下）へ移動させよ！',
         completed: false,
-        text: 'タンク<ruby>内<rt>ない</rt></ruby>の<ruby>液体<rt>えきたい</rt></ruby>は<ruby>通常<rt>つうじょう</rt></ruby>の<ruby>薬品<rt>やくひん</rt></ruby>ではない。どこか<ruby>生温<rt>なまぬる</rt></ruby>かく、<ruby>脈打<rt>みゃくう</rt></ruby>つような<ruby>微弱<rt>びじゃく</rt></ruby>な<ruby>振動<rt>しんどう</rt></ruby>が<ruby>伝<rt>つた</rt></ruby>わってくる…！',
-        en: 'The liquid inside is no ordinary chemical. It feels lukewarm, pulsing with a faint vibration...!',
+        text: 'なんだこの<ruby>黄色<rt>きいろ</rt></ruby>い<ruby>液体<rt>えきたい</rt></ruby>！？ なんだか<ruby>生温<rt>なまぬる</rt></ruby>くて、ドクドク動いてる気がするぞ…！',
+        en: 'What is this yellow liquid?! It feels warm and kind of pulsing...!',
         tachie: 'komari'
       },
       {
@@ -592,8 +592,8 @@ class Game {
         taskTitle: 'TASK // DISTILLATION',
         taskDesc: 'マウスまたは矢印キーでハンドルを回して100%まで蒸留せよ！',
         completed: false,
-        text: 'フィルターに<ruby>無数<rt>むすう</rt></ruby>の<ruby>細<rt>ほそ</rt></ruby>い<ruby>繊維<rt>せんい</rt></ruby>が<ruby>絡<rt>から</rt></ruby>みついている。<ruby>機械<rt>きかい</rt></ruby>の<ruby>配線<rt>はいせん</rt></ruby>ではなく、<ruby>生<rt>い</rt></ruby>きた<ruby>組織<rt>そしき</rt></ruby>のようにわずかに<ruby>蠢<rt>うごめ</rt></ruby>いている。',
-        en: 'Countless fine fibers cling to the filter. Not wires—they writhe faintly like living tissue.',
+        text: 'フィルターに<ruby>細<rt>ほそ</rt></ruby>い<ruby>糸<rt>いと</rt></ruby>みたいなものがびっしりだ。<ruby>機械<rt>きかい</rt></ruby>のコードじゃなさそうだが…？',
+        en: 'Tiny threads are tangled all over the filter. They do not look like wires...',
         tachie: 'tujou'
       },
       {
@@ -606,23 +606,9 @@ class Game {
         taskTitle: 'TASK // SIGNAL ALIGN',
         taskDesc: '右の丸を2つタップして入れ替え、左と同じ並び順にせよ！',
         completed: false,
-        text: 'この<ruby>配電盤<rt>はいでんばん</rt></ruby>は<ruby>施設<rt>しせつ</rt></ruby>の<ruby>照明<rt>しょうめい</rt></ruby>だけでなく、この<ruby>世界全体<rt>せかいぜんたい</rt></ruby>の<ruby>動<rt>うご</rt></ruby>きを<ruby>司<rt>つかさど</rt></ruby>る<ruby>中枢<rt>ちゅうすう</rt></ruby>へと<ruby>無数<rt>むすう</rt></ruby>に<ruby>枝分<rt>えだわ</rt></ruby>かれしているようだ。',
-        en: 'This switchboard branches endlessly not just to the lights, but toward the core governing this entire world.',
+        text: 'この<ruby>機械<rt>きかい</rt></ruby>、<ruby>電気<rt>でんき</rt></ruby>が<ruby>奥<rt>おく</rt></ruby>までずーっとつながってるみたいだぞ！',
+        en: 'Looks like the power from this machine runs all the way into the back!',
         tachie: 'ikari1'
-      },
-      {
-        id: 'floor_button',
-        x: 2355, // Exact center of floor button (2250 + 210.6 / 2)
-        y: 855,  // Centered right over the floor button motif
-        radius: 280, // Generous detection range from both sides before stepping on
-        name: 'ボタン',
-        taskType: 'charge',
-        taskTitle: 'TASK // POWER CHARGE',
-        taskDesc: 'ボタンまたはゲージを長押しして100%までチャージせよ！',
-        completed: false,
-        text: '<ruby>床<rt>ゆか</rt></ruby>のボタンは<ruby>緊急用<rt>きんきゅうよう</rt></ruby>の<ruby>信号<rt>しんごう</rt></ruby>スイッチだ。<ruby>直接<rt>ちょくせつ</rt></ruby>、この<ruby>謎<rt>なぞ</rt></ruby>の<ruby>機械<rt>きかい</rt></ruby>と<ruby>連動<rt>れんどう</rt></ruby>しているらしい。',
-        en: 'The floor button is an emergency signal switch, linked directly to that mysterious machine.',
-        tachie: 'niyari'
       }
     ];
     this.activeInspectTarget = null;
@@ -630,8 +616,32 @@ class Game {
     this.currentMinigame = null;
 
     // Setup input and UI
+    this.flashCharge = { holding: false, keyLocked: false, value: 0, whiteAlpha: 0 };
+    // New Prototype Systems: FLASH Ammo Limit (4), A/B Toggle Walls + Sensor Switch Box, Report Fragments (4)
+    this.flashAmmo = { current: 4, max: 4, emptyWarnTimer: 0 };
+    this.toggleState = 0; // 0: A=ON / B=OFF, 1: A=OFF / B=ON
+    this.toggleWalls = [
+      { x: 2680, w: 64, group: 'A' },
+      { x: 3120, w: 64, group: 'B' }
+    ];
+    this.switchBoxes = [
+      { x: 2480, y: 660, targetX: 2680, targetY: 660 }
+    ];
+    this.rechargeStations = [];
+    this.worldFragment = { x: 2900, collected: false };
+    this.reportFragments = { count: 0, total: 4, toastText: '', toastTimer: 0 };
+    this.flashChargeAudio = new Audio('../SE/nc94573_『キュイーン!!』(エネルギーが溜まっていく).mp3');
+    this.flashChargeAudio.volume = 0.5;
+    this.flashShutterAudio = new Audio('../SE/カメラのシャッター3.mp3');
+    this.flashShutterAudio.volume = 0.55;
+    this.honeImg = new Image();
+    this.honeImg.src = '../hone.png';
+    this.honeTimer = 0;
+    this.kakeraImg = new Image();
+    this.kakeraImg.src = '../parts/houkokusho_kakera.png';
     this.setupInputs();
     this.setupUI();
+    this.setupFlashChargeUI();
     this.setupHomeScreen();
 
     this.lastTime = performance.now();
@@ -643,10 +653,34 @@ class Game {
     const btnStart = document.getElementById('homeBtnStart');
     const btnHelp = document.getElementById('homeBtnHelp');
     const btnSelect = document.getElementById('homeBtnStageSelect');
+    const btnLang = document.getElementById('homeBtnLang');
     const selectOv = document.getElementById('stageSelectOverlay');
     const selectGrid = document.getElementById('stageSelectGrid');
     const selectClose = document.getElementById('stageSelectClose');
     const menuHome = document.getElementById('menuBtnHome');
+
+    const applyLang = (lang) => {
+      const isEn = lang === 'en';
+      document.body.classList.toggle('lang-en', isEn);
+      if (btnLang) btnLang.textContent = isEn ? 'LANGUAGE: English' : 'LANGUAGE: 日本語';
+      if (btnHelp) btnHelp.textContent = isEn ? 'HOW TO PLAY' : '遊び方';
+      if (btnSelect) btnSelect.textContent = isEn ? 'STAGE SELECT' : 'ステージ選択';
+      if (selectClose) selectClose.textContent = isEn ? 'BACK' : '戻る';
+      const stTitle = selectOv ? selectOv.querySelector('.stage-select-title') : null;
+      if (stTitle) stTitle.textContent = isEn ? 'STAGE SELECT' : 'STAGE SELECT // ステージ選択';
+    };
+    const savedLang = (() => { try { return localStorage.getItem('flashHeadLang') || 'ja'; } catch (e) { return 'ja'; } })();
+    applyLang(savedLang);
+    if (btnLang) {
+      btnLang.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.audio.init();
+        this.audio.playDialogueNextSE();
+        const next = document.body.classList.contains('lang-en') ? 'ja' : 'en';
+        try { localStorage.setItem('flashHeadLang', next); } catch (err) {}
+        applyLang(next);
+      });
+    }
 
     if (menuHome) {
       menuHome.addEventListener('click', (e) => {
@@ -725,13 +759,23 @@ class Game {
     window.addEventListener('keydown', (e) => {
       this.audio.init();
 
-      // If radial stripes are active and waiting for a tap, trigger shrinking on Space or Enter
-      if (this.radialStripes.active && this.radialStripes.state === 'rotating') {
-        if (e.code === 'Space' || e.code === 'Enter') {
+      // If radial stripes are active, lock all keys except Space (when rotating)
+      if (this.radialStripes.active) {
+        if (this.radialStripes.state === 'rotating' && e.code === 'Space') {
           e.preventDefault();
           this.triggerRadialStripesShrink();
-          return;
         }
+        return;
+      }
+
+      // Close zoomed report overlay on E or Escape
+      const rzOv = document.getElementById('reportZoomOverlay');
+      if (rzOv && rzOv.classList.contains('active')) {
+        if (e.key.toLowerCase() === 'e' || e.code === 'Escape') {
+          e.preventDefault();
+          rzOv.classList.remove('active');
+        }
+        return;
       }
 
       // Close minigame on ESC
@@ -764,8 +808,17 @@ class Game {
         return;
       }
 
-      // Trigger inspect on Space or Enter or E/F key if an inspect target is active
-      if (!this.dialogue.active && !this.minigameActive && this.activeInspectTarget && (e.code === 'Space' || e.code === 'Enter' || e.key.toLowerCase() === 'e' || e.key.toLowerCase() === 'f')) {
+      // Stage 1: Hold F to charge FLASH!
+      if (!this.dialogue.active && !this.minigameActive && !this.isStageClear && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        if (!e.repeat && !this.flashCharge.holding && !this.flashCharge.keyLocked) {
+          this.startFlashCharge();
+        }
+        return;
+      }
+
+      // Trigger inspect on Space or Enter or E key if an inspect target is active
+      if (!this.dialogue.active && !this.minigameActive && this.activeInspectTarget && (e.code === 'Space' || e.code === 'Enter' || e.key.toLowerCase() === 'e')) {
         e.preventDefault();
         this.triggerInspect();
         return;
@@ -777,9 +830,79 @@ class Game {
 
     window.addEventListener('keyup', (e) => {
       const k = e.key.toLowerCase();
+      if (k === 'f') this.stopFlashCharge();
       if (k === 'w' || k === 'd' || k === 'arrowright') this.keys.w = false;
       if (k === 'a' || k === 'arrowleft') this.keys.a = false;
     });
+  }
+
+  setupFlashChargeUI() {
+    const btn = document.getElementById('flashChargeBtn');
+    if (!btn) return;
+    btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this.startFlashCharge(); });
+    window.addEventListener('pointerup', () => this.stopFlashCharge());
+    window.addEventListener('pointercancel', () => this.stopFlashCharge());
+  }
+
+  startFlashCharge() {
+    if (this.dialogue.active || this.minigameActive || this.isStageClear || this.radialStripes.active) return;
+    if (this.flashCharge.keyLocked || this.flashCharge.holding) return;
+    if (this.flashAmmo.current <= 0) {
+      this.flashAmmo.emptyWarnTimer = 1.6;
+      this.audio.playDialogueNextSE();
+      return;
+    }
+    this.audio.init();
+    this.flashCharge.holding = true;
+    try { this.flashChargeAudio.currentTime = 0; this.flashChargeAudio.play().catch(() => {}); } catch (e) {}
+    const btn = document.getElementById('flashChargeBtn');
+    if (btn) btn.classList.add('charging');
+  }
+
+  stopFlashCharge() {
+    this.flashCharge.keyLocked = false;
+    if (!this.flashCharge.holding) return;
+    this.flashCharge.holding = false;
+    try { this.flashChargeAudio.pause(); this.flashChargeAudio.currentTime = 0; } catch (e) {}
+    const btn = document.getElementById('flashChargeBtn');
+    if (btn) btn.classList.remove('charging');
+    if (this.flashCharge.value >= 0.45) {
+      this.releaseStage1Flash(false);
+    } else {
+      this.flashCharge.value = 0;
+      const fill = document.getElementById('flashChargeFill');
+      if (fill) fill.style.width = '0%';
+    }
+  }
+
+  releaseStage1Flash(fromHold = false) {
+    this.flashCharge.holding = false;
+    this.flashCharge.keyLocked = fromHold;
+    this.flashCharge.value = 0;
+    this.flashCharge.whiteAlpha = 0.78;
+    this.honeTimer = 0.65;
+    // Consume 1 FLASH ammo & flip A/B Toggle Walls!
+    this.flashAmmo.current = Math.max(0, this.flashAmmo.current - 1);
+    this.toggleState = 1 - this.toggleState;
+    try { this.flashChargeAudio.pause(); this.flashChargeAudio.currentTime = 0; } catch (e) {}
+    const btn = document.getElementById('flashChargeBtn');
+    if (btn) btn.classList.remove('charging');
+    const fill = document.getElementById('flashChargeFill');
+    if (fill) fill.style.width = '0%';
+    try { this.flashShutterAudio.currentTime = 0; this.flashShutterAudio.play().catch(() => {}); } catch (e) {}
+
+    // Restore power when firing FLASH! near the power area / switch box
+    const btnCenter = this.button.x + this.button.width / 2;
+    if (!this.button.isPressed && Math.abs(this.player.x - btnCenter) <= 420) {
+      this.triggerStage1PowerFlash();
+    } else {
+      this.comicFlash.active = true;
+      this.comicFlash.timer = 0;
+      this.comicFlash.scale = 0;
+      this.comicFlash.alpha = 1;
+      this.comicFlash.shake = 10;
+      this.particles.addSpark(this.player.bulbWorldX, this.player.bulbWorldY, '#ffffff', 18);
+    }
   }
 
   setupUI() {
@@ -1306,20 +1429,50 @@ class Game {
       completeBanner.classList.add('active');
     }
 
-    // After 1.6s of triumphant banner, close modal and seamlessly start doctor's lore dialogue
+    // After 1.2s of triumphant banner, close modal and award Report Fragment (no forced long dialogue!)
     setTimeout(() => {
       this.closeMinigame();
-      const tachieSrc = target.tachie ? `tachie/${target.tachie}.png` : 'tachie/tujou.png';
-      this.startDialogue([
-        {
-          speaker: 'フラッシュ',
-          text: target.text,
-          en: target.en,
-          tachie: tachieSrc,
-          box: 'info'
-        }
-      ]);
-    }, 1600);
+      this.collectReportFragment();
+      if (target.id === 'black_machine') {
+        this.startDialogue([
+          {
+            speaker: 'フラッシュ',
+            text: 'うわっ！？ <ruby>頭<rt>あたま</rt></ruby>の<ruby>中<rt>なか</rt></ruby>にエネルギーが<ruby>溜<rt>た</rt></ruby>まるぞ……！ Fキー<ruby>長押<rt>ながお</rt></ruby>しで【FLASH!】が<ruby>撃<rt>う</rt></ruby>てそうだ！',
+            en: 'Whoa?! Energy is building in my head...! Hold F to unleash [FLASH!]!',
+            tachie: 'tachie/niyari.png'
+          }
+        ]);
+      }
+    }, 1200);
+  }
+
+  openReportZoom(title, bodyText) {
+    const ov = document.getElementById('reportZoomOverlay');
+    const tEl = document.getElementById('reportZoomTitle');
+    const bEl = document.getElementById('reportZoomBody');
+    const closeBtn = document.getElementById('reportZoomClose');
+    if (!ov) return;
+    if (tEl) tEl.textContent = title;
+    if (bEl) bEl.textContent = bodyText;
+    ov.classList.add('active');
+    if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); ov.classList.remove('active'); };
+    ov.onclick = (e) => { if (e.target === ov) ov.classList.remove('active'); };
+  }
+
+  collectReportFragment() {
+    if (this.reportFragments.count >= this.reportFragments.total) return;
+    this.reportFragments.count++;
+    if (this.reportFragments.count >= this.reportFragments.total) {
+      this.hokokusho.collected = true;
+      this.reportFragments.toastText = '📄 報告書①が完成！（4 / 4）';
+      this.openReportZoom(
+        '報告書①',
+        'いきなりブレーカーが落ち、研究所は大パニックです。\n助けて、だれか、このままじゃ……'
+      );
+    } else {
+      this.reportFragments.toastText = `📄 報告書のカケラを入手！（${this.reportFragments.count} / ${this.reportFragments.total}）`;
+    }
+    this.reportFragments.toastTimer = 3.2;
   }
 
   // -------------------------------------------------------------------------
@@ -2522,6 +2675,8 @@ class Game {
   }
 
   startRadialStripes(onShrunkCallback = null) {
+    this.keys.w = false;
+    this.keys.a = false;
     this.radialStripes.active = true;
     this.radialStripes.state = 'expanding';
     this.radialStripes.radius = 260; // Start from normal light circle radius
@@ -2589,6 +2744,13 @@ class Game {
             text: 'まったく<ruby>天才<rt>てんさい</rt></ruby><ruby>博士<rt>はかせ</rt></ruby>フラッシュともあろう<ruby>私<rt>わたし</rt></ruby>が...なんて<ruby>痴態<rt>ちたい</rt></ruby>...！',
             en: 'Good grief... How utterly humiliating! For me, the genius Dr. Flash, to end up like this...!',
             tachie: 'tachie/kanasi.png'
+          },
+          {
+            speaker: 'フラッシュ',
+            text: 'おっ……【Fキー<ruby>長押<rt>ながお</rt></ruby>し】で<ruby>力<rt>ちから</rt></ruby>をためると【FLASH!】が<ruby>撃<rt>う</rt></ruby>てるぞ！ <ruby>装置<rt>そうち</rt></ruby>や<ruby>壁<rt>かべ</rt></ruby>・<ruby>足場<rt>あしば</rt></ruby>のオンオフも<ruby>切<rt>き</rt></ruby>り<ruby>替<rt>か</rt></ruby>えられそうだ！',
+            en: 'Oh... Hold [F] to charge and fire [FLASH!]! I can toggle switches, walls, and platforms with it!',
+            tachie: 'tachie/niyari.png',
+            box: 'info'
           },
           {
             speaker: 'フラッシュ',
@@ -3038,7 +3200,7 @@ class Game {
       this.audio.init();
       this.audio.playDialogueNextSE();
       const tachieSrc = target.tachie ? `tachie/${target.tachie}.png` : 'tachie/tujou.png';
-      this.startDialogue([
+      const lines = [
         {
           speaker: 'フラッシュ',
           text: target.text,
@@ -3046,7 +3208,31 @@ class Game {
           tachie: tachieSrc,
           box: 'info'
         }
-      ]);
+      ];
+      if (target.id === 'black_machine') {
+        lines.push(
+          {
+            speaker: 'フラッシュ',
+            text: 'うわっ！？ な、なんだ……<ruby>頭<rt>あたま</rt></ruby>の<ruby>中<rt>なか</rt></ruby>でエネルギーが<ruby>溜<rt>た</rt></ruby>まる<ruby>感覚<rt>かんかく</rt></ruby>がするぞ！？',
+            en: 'Whoa?! Wh-what is this... I feel energy building up inside my head?!',
+            tachie: 'tachie/aseri.png'
+          },
+          {
+            speaker: 'フラッシュ',
+            text: 'おおっ！！ <ruby>力<rt>ちから</rt></ruby>をためれば、まばゆい<ruby>閃光<rt>せんこう</rt></ruby>【FLASH!】を<ruby>放<rt>はな</rt></ruby>てるかもしれん！',
+            en: 'Whoa!! If I charge up my power, I might be able to fire a dazzling [FLASH!]!',
+            tachie: 'tachie/niyari.png'
+          },
+          {
+            speaker: 'フラッシュ',
+            text: 'Fキー<ruby>長押<rt>ながお</rt></ruby>しで<ruby>力<rt>ちから</rt></ruby>をためて、この<ruby>辺<rt>あた</rt></ruby>りで FLASH! を<ruby>撃<rt>う</rt></ruby>ってみよう！',
+            en: 'Hold F to charge up, and fire FLASH! right around here!',
+            tachie: 'tachie/tujou.png',
+            box: 'info'
+          }
+        );
+      }
+      this.startDialogue(lines);
       return;
     }
 
@@ -3110,8 +3296,22 @@ class Game {
   }
 
   update(dt) {
-    // Movement Logic (Blocked during stage clear, dialogue, comic flash popup, or minigame)
-    const isMovementBlocked = this.isStageClear || this.dialogue.active || this.comicFlash.active || this.minigameActive;
+    // Update FLASH charge bar & brief white flash
+    if (this.honeTimer > 0) this.honeTimer = Math.max(0, this.honeTimer - dt);
+    if (this.flashCharge) {
+      if (this.flashCharge.holding && !this.dialogue.active && !this.minigameActive && !this.isStageClear) {
+        this.flashCharge.value = Math.min(1, this.flashCharge.value + dt * 1.05);
+        const fill = document.getElementById('flashChargeFill');
+        if (fill) fill.style.width = `${this.flashCharge.value * 100}%`;
+        if (this.flashCharge.value >= 1) this.releaseStage1Flash(true);
+      }
+      if (this.flashCharge.whiteAlpha > 0) {
+        this.flashCharge.whiteAlpha = Math.max(0, this.flashCharge.whiteAlpha - dt * 2.2);
+      }
+    }
+
+    // Movement Logic (Blocked during stage clear, dialogue, comic flash popup, radial stripes, or minigame)
+    const isMovementBlocked = this.isStageClear || this.dialogue.active || this.comicFlash.active || this.minigameActive || this.radialStripes.active;
 
     if (!isMovementBlocked) {
       let moveDir = 0;
@@ -3121,11 +3321,40 @@ class Game {
       this.player.isMoving = moveDir !== 0;
 
       if (this.player.isMoving) {
-        this.player.x += moveDir * this.player.speed;
+        const nextX = this.player.x + moveDir * this.player.speed;
+        let blockedByWall = false;
+        for (const w of this.toggleWalls) {
+          const isOn = (w.group === 'A' && this.toggleState === 0) || (w.group === 'B' && this.toggleState === 1);
+          if (!isOn) continue;
+          const halfP = 42;
+          if (nextX + halfP > w.x - w.w / 2 && nextX - halfP < w.x + w.w / 2) {
+            blockedByWall = true;
+            break;
+          }
+        }
+        if (!blockedByWall) this.player.x = nextX;
         this.player.facing = moveDir;
       }
     } else {
       this.player.isMoving = false;
+    }
+
+    // Update timers, Recharge Stations & World Report Fragment
+    if (this.flashAmmo.emptyWarnTimer > 0) this.flashAmmo.emptyWarnTimer = Math.max(0, this.flashAmmo.emptyWarnTimer - dt);
+    if (this.reportFragments.toastTimer > 0) this.reportFragments.toastTimer = Math.max(0, this.reportFragments.toastTimer - dt);
+    for (const rs of this.rechargeStations) {
+      if (rs.cooldown > 0) rs.cooldown = Math.max(0, rs.cooldown - dt);
+      if (Math.abs(this.player.x - rs.x) <= rs.w * 0.55 && this.flashAmmo.current < this.flashAmmo.max && rs.cooldown <= 0) {
+        this.flashAmmo.current = this.flashAmmo.max;
+        rs.cooldown = 1.0;
+        this.audio.playSwitch();
+        this.particles.addSpark(rs.x, this.floorY - 30, '#38bdf8', 22);
+      }
+    }
+    if (this.worldFragment && !this.worldFragment.collected && Math.abs(this.player.x - this.worldFragment.x) <= 75) {
+      this.worldFragment.collected = true;
+      this.audio.playClearFanfare();
+      this.collectReportFragment();
     }
 
     // Keep within stage bounds
@@ -3181,9 +3410,9 @@ class Game {
     const targetCameraX = Math.max(0, Math.min(this.stageWidth - this.width, this.player.x - 960));
     this.cameraX += (targetCameraX - this.cameraX) * 0.12;
 
-    // 5. Button Collision & Trigger Logic
-    // Step on button only if player walks directly over its center, but allow inspect beforehand
-    if (!this.button.isPressed) {
+    // 5. Power Flash Spot (old floor button removed — player presses F near this spot to fire FLASH!)
+    // (Triggered via triggerStage1PowerFlash() on F key)
+    if (false && !this.button.isPressed) {
       const btnCenter = this.button.x + this.button.width / 2;
       const btnRadius = 25; // Smaller activation footprint so user can stand near and see/click inspect icon
       if (Math.abs(this.player.x - btnCenter) <= btnRadius) {
@@ -3371,18 +3600,14 @@ class Game {
     this.drawExit();
     // Draw Hokokusho image placed at button position
     this.drawHokokusho();
-    // 3. Draw Floor Button (button1.png / button2.png)
+    // 3. Draw Floor Button / Silhouette + Recharge Stations + A/B Toggle Walls + World Fragment
     this.drawButton();
+    this.drawPrototypeGimmicks();
 
     // 3.5. Draw Inspect (kiken.png) icon BEHIND Dr. Flash
     this.drawInspectIcon();
 
-    // 3.8. Draw Comic "FLASH!" Pop-up Effect (BEHIND Dr. Flash so it never covers him)
-    if (this.comicFlash.active) {
-      this.drawComicFlash();
-    }
-
-    // 4. Draw Player (Dr. Flash Walking Animation - in FRONT of FLASH! and kiken icon)
+    // 4. Draw Player (Dr. Flash Walking Animation)
     this.drawPlayer();
 
     // 5. Draw Particles
@@ -3391,8 +3616,14 @@ class Game {
     // 6. Draw Pitch Darkness & Bulb Light Mask
     this.drawDarknessAndLights();
 
-    // 7. Draw "しらべる" prompt above active hazard mark (always legible even in dark)
+    // 6.5. Draw White Flash & Comic "FLASH!" Pop-up ABOVE darkness (same as Stages 3-8)
+    if (this.comicFlash.active || (this.flashCharge && this.flashCharge.whiteAlpha > 0)) {
+      this.drawComicFlash();
+    }
+
+    // 7. Draw "しらべる" prompt above active hazard mark + Prototype HUD (FLASH ammo & fragments)
     this.drawInspectPrompt();
+    this.drawPrototypeHud();
 
     this.ctx.restore();
   }
@@ -3528,7 +3759,236 @@ class Game {
     ctx.restore();
   }
 
+  triggerStage1PowerFlash() {
+    if (this.button.isPressed) return;
+    const btnCenter = this.button.x + this.button.width / 2;
+    this.button.isPressed = true;
+    this.isPowerOn = true;
+    this.audio.playSwitch();
+
+    this.comicFlash.active = true;
+    this.comicFlash.timer = 0;
+    this.comicFlash.scale = 0;
+    this.comicFlash.alpha = 1;
+    this.comicFlash.shake = 16;
+    this.audio.playFlashImpact();
+
+    this.consumeBattery();
+
+    this.player.isMoving = false;
+    this.keys.w = false;
+    this.keys.a = false;
+    this.anim.currentFrame = 0;
+
+    this.particles.addSpark(btnCenter, this.floorY - 20, '#e2c340', 25);
+    this.particles.addSpark(this.player.bulbWorldX, this.player.bulbWorldY, '#ffffff', 20);
+
+    const status = document.getElementById('powerStatus');
+    if (status) {
+      status.className = 'status-online';
+      status.textContent = 'POWER: ONLINE (RESTORED)';
+    }
+
+    setTimeout(() => {
+      if (!this.dialogueTriggered.button) {
+        this.dialogueTriggered.button = true;
+        this.playPostButtonDialogue();
+      }
+    }, 1100);
+  }
+
   drawButton() {
+    // Removed silhouette & old floor button
+  }
+
+  drawPrototypeGimmicks() {
+    const ctx = this.ctx;
+    const t = performance.now() * 0.004;
+
+    // 1. Recharge Stations
+    for (const rs of this.rechargeStations) {
+      const sx = rs.x - this.cameraX;
+      if (sx < -200 || sx > this.width + 200) continue;
+      const pulse = 0.65 + 0.35 * Math.sin(t * 1.4);
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.fillRect(sx - rs.w / 2, this.floorY - 22, rs.w, 22);
+      ctx.strokeRect(sx - rs.w / 2, this.floorY - 22, rs.w, 22);
+      // Upward energy glow
+      const g = ctx.createLinearGradient(sx, this.floorY - 22, sx, this.floorY - 170);
+      g.addColorStop(0, `rgba(56, 189, 248, ${0.42 * pulse})`);
+      g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(sx - rs.w / 2 + 8, this.floorY - 170, rs.w - 16, 148);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = '900 18px "Hiragino Kaku Gothic ProN", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ 充電スポット', sx, this.floorY - 34);
+      ctx.restore();
+    }
+
+    // 2. Mechanical Light-Sensor Switch Boxes (OFF = dark / ON = glowing mint-green + dashed signal line)
+    if (this.switchBoxes) {
+      for (const sb of this.switchBoxes) {
+        const sx = sb.x - this.cameraX;
+        const tx = sb.targetX - this.cameraX;
+        if (sx < -200 || sx > this.width + 200) continue;
+        const isLit = this.toggleState === 1;
+        ctx.save();
+
+        // Outer metallic housing (bright white outline when Dr. Flash is nearby!)
+        const isNear = Math.abs(this.player.x - sb.x) <= 260;
+        if (isNear) {
+          ctx.save();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 7;
+          ctx.shadowColor = '#ffffff';
+          ctx.shadowBlur = 20;
+          ctx.strokeRect(sx - 58, sb.y - 66, 116, 132);
+          ctx.restore();
+        }
+        ctx.fillStyle = '#a89f91';
+        ctx.strokeStyle = isNear ? '#ffffff' : '#334155';
+        ctx.lineWidth = 4;
+        ctx.fillRect(sx - 54, sb.y - 62, 108, 124);
+        ctx.strokeRect(sx - 54, sb.y - 62, 108, 124);
+
+        // Inner dark octagonal recess + glowing mint-green rim when ON
+        ctx.fillStyle = isLit ? '#1e3a34' : '#1e293b';
+        ctx.strokeStyle = isLit ? '#6ee7b7' : '#475569';
+        ctx.lineWidth = isLit ? 5 : 3;
+        if (isLit) { ctx.shadowColor = '#6ee7b7'; ctx.shadowBlur = 22; }
+        ctx.beginPath();
+        ctx.roundRect(sx - 40, sb.y - 44, 80, 88, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Circular sensor lens
+        ctx.fillStyle = isLit ? '#f8fafc' : '#475569';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(sx, sb.y - 12, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Status bar below lens
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(sx - 30, sb.y + 18, 60, 18, 6);
+        ctx.fill();
+        ctx.fillStyle = isLit ? '#ef4444' : '#475569';
+        ctx.font = '900 11px "Impact", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isLit ? 'ON' : 'OFF', sx, sb.y + 31);
+        ctx.restore();
+      }
+    }
+
+    // 3. A/B FLASH Toggle Walls
+    for (const w of this.toggleWalls) {
+      const sx = w.x - this.cameraX;
+      if (sx < -150 || sx > this.width + 150) continue;
+      const isOn = (w.group === 'A' && this.toggleState === 0) || (w.group === 'B' && this.toggleState === 1);
+      const col = w.group === 'A' ? '#e2c340' : '#38bdf8';
+      const wallTop = 210;
+      const wallH = this.floorY - wallTop;
+      ctx.save();
+      if (isOn) {
+        ctx.fillStyle = w.group === 'A' ? 'rgba(226, 195, 64, 0.32)' : 'rgba(56, 189, 248, 0.32)';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 5;
+        ctx.fillRect(sx - w.w / 2, wallTop, w.w, wallH);
+        ctx.strokeRect(sx - w.w / 2, wallTop, w.w, wallH);
+        // Diagonal stripes
+        ctx.fillStyle = col;
+        ctx.font = '900 30px "Impact", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(w.group, sx, wallTop + wallH / 2);
+      } else {
+        ctx.setLineDash([12, 10]);
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.32;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx - w.w / 2, wallTop, w.w, wallH);
+        ctx.fillStyle = col;
+        ctx.font = '900 22px "Impact", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('OFF', sx, wallTop + wallH / 2);
+      }
+      ctx.restore();
+    }
+
+    // 3. World Report Fragment (parts/houkokusho_kakera.png)
+    if (this.worldFragment && !this.worldFragment.collected) {
+      const fx = this.worldFragment.x - this.cameraX;
+      if (fx > -120 && fx < this.width + 120) {
+        const fy = this.floorY - 115 + Math.sin(t * 1.5) * 10;
+        ctx.save();
+        ctx.shadowColor = '#facc15';
+        ctx.shadowBlur = 18;
+        if (this.kakeraImg && this.kakeraImg.complete && this.kakeraImg.naturalWidth > 0) {
+          const kh = 76;
+          const kw = kh * (this.kakeraImg.naturalWidth / this.kakeraImg.naturalHeight);
+          ctx.drawImage(this.kakeraImg, fx - kw / 2, fy - kh / 2, kw, kh);
+        } else {
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(fx - 20, fy - 26, 40, 52);
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  drawPrototypeHud() {
+    const ctx = this.ctx;
+    ctx.save();
+    // Top-right compact badge: FLASH Ammo (⚡⚡⚡⚡)
+    const x = this.width - 340, y = 152, w = 310, h = 50;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.strokeStyle = this.flashAmmo.emptyWarnTimer > 0 ? '#ef4444' : 'rgba(226, 195, 64, 0.65)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = '900 20px "Hiragino Kaku Gothic ProN", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText('FLASH残量:', x + 16, y + 32);
+    for (let i = 0; i < this.flashAmmo.max; i++) {
+      ctx.fillStyle = i < this.flashAmmo.current ? '#facc15' : '#334155';
+      ctx.fillText('⚡', x + 142 + i * 36, y + 32);
+    }
+
+    if (this.flashAmmo.emptyWarnTimer > 0) {
+      ctx.fillStyle = '#ef4444';
+      ctx.font = '900 22px "Hiragino Kaku Gothic ProN", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡ 残量ゼロ！ 充電スポットへ戻ろう！', this.width / 2, 235);
+    }
+
+    if (this.reportFragments.toastTimer > 0) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = '#e2c340';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(this.width / 2 - 270, 215, 540, 52, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 22px "Hiragino Kaku Gothic ProN", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(this.reportFragments.toastText, this.width / 2, 249);
+    }
+    ctx.restore();
+  }
+
+  _unusedDrawButton() {
     const ctx = this.ctx;
     const btn = this.button;
     const screenX = btn.x - this.cameraX;
@@ -3574,23 +4034,35 @@ class Game {
     const ctx = this.ctx;
     const s = this.charScale;
     const frameIdx = this.anim.currentFrame;
-    const sprite = this.walkSprites[frameIdx];
+    const baseSprite = this.walkSprites[frameIdx];
+    const hasHone = this.honeTimer > 0 && this.honeImg && this.honeImg.complete && this.honeImg.naturalWidth > 0;
+    const honeAlpha = hasHone ? Math.min(1, this.honeTimer / 0.25) : 0;
+    const jitterX = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 10 : 0;
+    const jitterY = (hasHone && this.honeTimer > 0.35) ? (Math.random() - 0.5) * 6 : 0;
 
-    const screenAnchorX = this.player.x - this.cameraX;
-    const drawW = 960 * s;
+    const screenAnchorX = this.player.x - this.cameraX + jitterX;
     const drawH = 1280 * s;
+    const drawW = 960 * s;
     const originX = 480 * s;
     const originY = 1250 * s;
 
     ctx.save();
-    ctx.translate(screenAnchorX, this.floorY);
+    ctx.translate(screenAnchorX, this.floorY + jitterY);
     ctx.scale(this.player.facing, 1);
 
-    if (sprite && sprite.complete && sprite.naturalWidth > 0) {
-      ctx.drawImage(sprite, -originX, -originY, drawW, drawH);
-    } else {
-      ctx.fillStyle = '#f6e05e';
-      ctx.fillRect(-25, -120, 50, 120);
+    if (honeAlpha < 1) {
+      if (baseSprite && baseSprite.complete && baseSprite.naturalWidth > 0) {
+        ctx.drawImage(baseSprite, -originX, -originY, drawW, drawH);
+      } else {
+        ctx.fillStyle = '#f6e05e';
+        ctx.fillRect(-25, -120, 50, 120);
+      }
+    }
+    if (hasHone && honeAlpha > 0) {
+      const hW = drawH * (this.honeImg.naturalWidth / this.honeImg.naturalHeight);
+      ctx.globalAlpha = honeAlpha;
+      ctx.drawImage(this.honeImg, -hW / 2, -originY, hW, drawH);
+      ctx.globalAlpha = 1;
     }
 
     ctx.restore();
@@ -3721,19 +4193,23 @@ class Game {
     ctx.save();
     ctx.globalAlpha = cf.alpha;
 
-    // Positioned relative to the PUSH button and the player (as in screenshot):
-    // The "FLASH!" comic effect bursts from above the button towards the player/right
-    const btnCenterX = this.button.x + this.button.width / 2;
-    const screenBtnX = btnCenterX - this.cameraX;
-
-    // Size of the FLASH! comic text
-    const drawW = 680;
+    // Exact same positioning as Stages 3-8 so arched "FLASH!" bursts cleanly above & right of Dr. Flash's head
+    const drawW = 540;
     const drawH = drawW * (img.naturalHeight / img.naturalWidth);
 
-    // Anchor: FLASH text stands right behind Dr. Flash and above the button
-    // Shifted strongly to the right so 'A' and 'S' clear Dr. Flash's head and match the ideal reference
-    const targetCenterX = screenBtnX + 175;
-    const targetCenterY = this.floorY - 500;
+    const hx = (this.player.bulbWorldX || this.player.x) - this.cameraX;
+    const hy = this.player.bulbWorldY || (this.floorY - 360);
+    const targetCenterX = Math.max(drawW / 2 + 24, Math.min(this.width - drawW / 2 - 24, hx + 185));
+    const targetCenterY = Math.max(drawH / 2 + 120, hy - 150);
+
+    // Brief full-screen white flash burst
+    if (this.flashCharge && this.flashCharge.whiteAlpha > 0) {
+      ctx.save();
+      ctx.globalAlpha = this.flashCharge.whiteAlpha;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(targetCenterX, targetCenterY);
