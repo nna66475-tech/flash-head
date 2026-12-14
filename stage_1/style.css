@@ -1096,7 +1096,7 @@ canvas {
 /* Tachie character standing on the right, layered in front of dialogue box, bottoms aligned */
 .tachie-wrapper {
   position: absolute;
-  right: 17%; /* Aligned neatly with the right edge of the message box */
+  right: 22%; /* Shifted slightly left to sit neatly beside the dialogue text area */
   bottom: 2.2%; /* Perfectly aligned with the bottom of dialogue box */
   width: 17%;
   height: 48%;
@@ -2763,32 +2763,32 @@ body.lang-en .dialogue-box.is-info-box:has(.dialogue-en-text:not(:empty)) .dialo
   cursor: pointer;
 }
 
-/* ===================== Fixed 1920x1080 Typography (Scaled Uniformly by responsive.js) ===================== */
+/* ===================== Fixed 1920x1080 Typography (PC vs Mobile/iPad separated!) ===================== */
 .stage-goal-hud {
-  padding: 12px 32px;
+  padding: 10px 28px;
 }
 
 .goal-hud-text {
-  font-size: 30px;
+  font-size: 22px;
 }
 
 .dialogue-speaker {
-  font-size: 38px;
+  font-size: 26px;
 }
 
 .dialogue-text {
-  font-size: 42px;
-  line-height: 1.42;
+  font-size: 28px;
+  line-height: 1.5;
 }
 
 .dialogue-text rt {
-  font-size: 19px;
+  font-size: 13px;
 }
 
 .dialogue-hint {
-  font-size: 22px;
+  font-size: 16px;
   bottom: 4%;
-  right: 24%;
+  right: 27%;
 }
 
 .item-icon-wrapper {
@@ -2797,12 +2797,42 @@ body.lang-en .dialogue-box.is-info-box:has(.dialogue-en-text:not(:empty)) .dialo
 }
 
 .item-label {
-  font-size: 20px;
+  font-size: 18px;
 }
 
 body.lang-en .dialogue-box:has(.dialogue-en-text:not(:empty)) .dialogue-en-text {
-  font-size: 38px;
-  line-height: 1.42;
+  font-size: 26px;
+  line-height: 1.48;
+}
+
+/* Larger, easily readable text specifically on Smartphone / iPad (never overflows 3 lines) */
+body.is-touch-device .goal-hud-text {
+  font-size: 26px;
+}
+
+body.is-touch-device .dialogue-speaker {
+  font-size: 30px;
+}
+
+body.is-touch-device .dialogue-content-body {
+  width: 72%;
+}
+
+body.is-touch-device .dialogue-text {
+  font-size: 32px;
+  line-height: 1.38;
+}
+
+body.is-touch-device .dialogue-text rt {
+  font-size: 14px;
+}
+
+body.is-touch-device .dialogue-hint {
+  font-size: 18px;
+}
+
+body.is-touch-device.lang-en .dialogue-box:has(.dialogue-en-text:not(:empty)) .dialogue-en-text {
+  font-size: 30px;
 }
 
 .report-zoom-title {

@@ -37,6 +37,7 @@
 
   function setupTouchGestures() {
     if (!isTouch) return;
+    document.body.classList.add('is-touch-device');
 
     // Try native landscape lock on first interaction (works on Android Chrome / PWA)
     window.addEventListener('touchstart', () => {
