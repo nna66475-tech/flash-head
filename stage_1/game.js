@@ -774,6 +774,7 @@ class Game {
         if (e.key.toLowerCase() === 'e' || e.code === 'Escape') {
           e.preventDefault();
           rzOv.classList.remove('active');
+          rzOv.style.display = 'none';
         }
         return;
       }
@@ -1454,9 +1455,11 @@ class Game {
     if (!ov) return;
     if (tEl) tEl.textContent = title;
     if (bEl) bEl.textContent = bodyText;
+    ov.style.display = 'flex';
     ov.classList.add('active');
-    if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); ov.classList.remove('active'); };
-    ov.onclick = (e) => { if (e.target === ov) ov.classList.remove('active'); };
+    const close = () => { ov.classList.remove('active'); ov.style.display = 'none'; };
+    if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); close(); };
+    ov.onclick = (e) => { if (e.target === ov) close(); };
   }
 
   collectReportFragment() {
