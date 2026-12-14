@@ -2765,28 +2765,28 @@ body.lang-en .dialogue-box.is-info-box:has(.dialogue-en-text:not(:empty)) .dialo
 
 /* ===================== Fixed 1920x1080 Typography (Scaled Uniformly by responsive.js) ===================== */
 .stage-goal-hud {
-  padding: 10px 28px;
+  padding: 12px 32px;
 }
 
 .goal-hud-text {
-  font-size: 24px;
+  font-size: 30px;
 }
 
 .dialogue-speaker {
-  font-size: 28px;
+  font-size: 38px;
 }
 
 .dialogue-text {
-  font-size: 30px;
-  line-height: 1.5;
+  font-size: 42px;
+  line-height: 1.42;
 }
 
 .dialogue-text rt {
-  font-size: 14px;
+  font-size: 19px;
 }
 
 .dialogue-hint {
-  font-size: 18px;
+  font-size: 22px;
   bottom: 4%;
   right: 24%;
 }
@@ -2797,12 +2797,12 @@ body.lang-en .dialogue-box.is-info-box:has(.dialogue-en-text:not(:empty)) .dialo
 }
 
 .item-label {
-  font-size: 18px;
+  font-size: 20px;
 }
 
 body.lang-en .dialogue-box:has(.dialogue-en-text:not(:empty)) .dialogue-en-text {
-  font-size: 28px;
-  line-height: 1.48;
+  font-size: 38px;
+  line-height: 1.42;
 }
 
 .report-zoom-title {
