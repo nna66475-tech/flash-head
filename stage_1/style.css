@@ -2763,6 +2763,60 @@ body.lang-en .dialogue-box.is-info-box:has(.dialogue-en-text:not(:empty)) .dialo
   cursor: pointer;
 }
 
+/* ===================== Fixed 1920x1080 Typography (Scaled Uniformly by responsive.js) ===================== */
+.stage-goal-hud {
+  padding: 10px 28px;
+}
+
+.goal-hud-text {
+  font-size: 24px;
+}
+
+.dialogue-speaker {
+  font-size: 28px;
+}
+
+.dialogue-text {
+  font-size: 30px;
+  line-height: 1.5;
+}
+
+.dialogue-text rt {
+  font-size: 14px;
+}
+
+.dialogue-hint {
+  font-size: 18px;
+  bottom: 4%;
+  right: 24%;
+}
+
+.item-icon-wrapper {
+  width: 72px;
+  height: 72px;
+}
+
+.item-label {
+  font-size: 18px;
+}
+
+body.lang-en .dialogue-box:has(.dialogue-en-text:not(:empty)) .dialogue-en-text {
+  font-size: 28px;
+  line-height: 1.48;
+}
+
+.report-zoom-title {
+  font-size: 36px;
+}
+
+.report-zoom-body {
+  font-size: 26px;
+}
+
+.report-zoom-hint {
+  font-size: 20px;
+}
+
 /* ===================== Smartphone / iPad Touch Controls Overlay ===================== */
 html, body {
   overflow: hidden;
