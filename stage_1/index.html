@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FLASH HEAD - STAGE 1 [実験室からの脱出]</title>
-  <link rel="stylesheet" href="style.css?v=20261215e">
+  <link rel="stylesheet" href="style.css?v=20261215g">
 </head>
 <body>
 
@@ -130,7 +130,10 @@
       <div class="stage-select-card">
         <div class="stage-select-title">STAGE SELECT // ステージ選択</div>
         <div id="stageSelectGrid" class="stage-select-grid"></div>
-        <button id="stageSelectClose" class="stage-select-close">戻る</button>
+        <div style="display:flex;gap:12px;justify-content:center;align-items:center;margin-top:8px;">
+          <button id="stageSelectDevToggle" type="button" class="stage-select-close" style="background:#334155;border-color:#94a3b8;font-size:15px;">🔧 開発者モード: OFF</button>
+          <button id="stageSelectClose" class="stage-select-close">戻る</button>
+        </div>
       </div>
     </div>
 
@@ -217,7 +220,7 @@
     </div>
   </div>
 
-  <script src="game.js"></script>
+  <script src="game.js?v=20261215f"></script>
   <script src="responsive.js?v=20261215d"></script>
 </body>
 </html>

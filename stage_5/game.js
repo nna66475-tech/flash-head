@@ -224,6 +224,7 @@ class Stage5Game {
     this.setupMenu();
     this.setupHelp();
     this.setupItem();
+    this.setupReportZoomBindings();
     this.setupMinigameModal();
     this.setupClear();
     this.updateGoalHud();
@@ -615,6 +616,53 @@ class Stage5Game {
     document.addEventListener('fullscreenchange', upd);
   }
 
+  openReportZoom(title, bodyText) {
+    const ov = document.getElementById('reportZoomOverlay');
+    const tEl = document.getElementById('reportZoomTitle');
+    const bEl = document.getElementById('reportZoomBody');
+    const closeBtn = document.getElementById('reportZoomClose');
+    if (!ov) return;
+    if (tEl) tEl.textContent = title;
+    if (bEl) bEl.textContent = bodyText;
+    ov.style.display = 'flex';
+    ov.classList.add('active');
+    const close = () => { ov.classList.remove('active'); ov.style.display = 'none'; };
+    if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); close(); };
+    ov.onclick = (e) => { if (e.target === ov) close(); };
+  }
+
+  setupReportZoomBindings() {
+    window.addEventListener('keydown', (e) => {
+      const rzOv = document.getElementById('reportZoomOverlay');
+      if (rzOv && rzOv.classList.contains('active')) {
+        if (e.key.toLowerCase() === 'e' || e.code === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          rzOv.classList.remove('active');
+          rzOv.style.display = 'none';
+        }
+      }
+    }, true);
+
+    const bind = (id, title, body) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const clone = el.cloneNode(true);
+      el.parentNode.replaceChild(clone, el);
+      clone.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const itemOv = document.getElementById('itemModalOverlay');
+        if (itemOv) itemOv.classList.remove('active');
+        this.openReportZoom(title, body);
+      });
+    };
+
+    bind('itemCardReport1', '報告書①', 'いきなりブレーカーが落ち、研究所は大パニックです。\n助けて、だれか、このままじゃ……');
+    bind('itemCardReport2', '報告書②', 'ニューロン（神経細胞）は、脳や神経系を構成する、情報を伝達する細胞。\n\n電気信号（活動電位）を発生させ、神経線維を通じて情報を伝える。\n\nシナプスを介してほかのニューロンとつながり、思考・記憶・運動などを支えている。');
+    bind('itemCardMemo3', '研究員のメモ', 'もうここはダメなのかもしれない。\n目が霞んで、仲間の顔さえ見えない……\n復旧が間に合わず、データもボロボロだ。\n……だれか、助けてくれ……');
+    bind('itemCardChart4', '病院のカルテ', '【診察記録】\n所見：アルツハイマー型認知症の進行。\n\n最近の記憶の欠落が顕著で、ご家族の顔や名前を忘れる場面が増えている。');
+    bind('itemCardDiary5', '誰かの日記', '×月×日\n今日もまた、メガネをどこに置いたか思い出せない。\n\nさっきまで話していた娘の名前も、一瞬出てこなかった。\n……怖くなってきた。');
+  }
   setupItem() {
     const ov = document.getElementById('itemModalOverlay');
     const card = document.getElementById('itemModalCard');

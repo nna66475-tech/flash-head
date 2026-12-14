@@ -709,15 +709,22 @@ class Game {
     }
 
     if (btnSelect && selectOv && selectGrid) {
-      btnSelect.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this.audio.init();
-        this.audio.playDialogueNextSE();
+      const devToggle = document.getElementById('stageSelectDevToggle');
+      const renderStageSelect = () => {
         let cleared = 0;
-        try { cleared = parseInt(localStorage.getItem('flashHeadClearedStage') || '0', 10) || 0; } catch (err) {}
+        let devMode = false;
+        try {
+          cleared = parseInt(localStorage.getItem('flashHeadClearedStage') || '0', 10) || 0;
+          devMode = localStorage.getItem('flashHeadDevMode') === '1';
+        } catch (err) {}
+        if (devToggle) {
+          devToggle.textContent = devMode ? '🔧 開発者モード: ON (全解放)' : '🔧 開発者モード: OFF';
+          devToggle.style.background = devMode ? '#b45309' : '#334155';
+          devToggle.style.borderColor = devMode ? '#facc15' : '#94a3b8';
+        }
         selectGrid.innerHTML = '';
         for (let i = 1; i <= 10; i++) {
-          const unlocked = i === 1 || cleared >= i - 1;
+          const unlocked = devMode || i === 1 || cleared >= i - 1;
           const b = document.createElement('button');
           b.className = 'stage-select-btn' + (unlocked ? '' : ' locked');
           b.textContent = unlocked ? `STAGE ${i}` : `🔒 STAGE ${i}`;
@@ -734,6 +741,24 @@ class Game {
           }
           selectGrid.appendChild(b);
         }
+      };
+
+      if (devToggle) {
+        devToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.audio.init();
+          this.audio.playDialogueNextSE();
+          const cur = (() => { try { return localStorage.getItem('flashHeadDevMode') === '1'; } catch (err) { return false; } })();
+          try { localStorage.setItem('flashHeadDevMode', cur ? '0' : '1'); } catch (err) {}
+          renderStageSelect();
+        });
+      }
+
+      btnSelect.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.audio.init();
+        this.audio.playDialogueNextSE();
+        renderStageSelect();
         selectOv.classList.add('active');
       });
     }
@@ -1279,9 +1304,10 @@ class Game {
       itemCardHokokusho.addEventListener('click', (e) => {
         e.stopPropagation();
         if (itemModalOverlay) itemModalOverlay.classList.remove('active');
-        this.startDialogue([
-          { speaker: '報告書①', text: '『いきなりブレーカーが<ruby>落<rt>お</rt></ruby>ち、<ruby>研究所<rt>けんきゅうじょ</rt></ruby>は<ruby>大<rt>だい</rt></ruby>パニックです。<ruby>助<rt>たす</rt></ruby>けて、だれか、このままじゃ……』', en: '"Suddenly the breaker tripped and the lab is in total panic. Somebody help, at this rate..."', tachie: 'komari', box: 'info' }
-        ]);
+        this.openReportZoom(
+          '報告書①',
+          'いきなりブレーカーが落ち、研究所は大パニックです。\n助けて、だれか、このままじゃ……'
+        );
       });
     }
 
